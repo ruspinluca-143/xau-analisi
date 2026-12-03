@@ -522,7 +522,7 @@ def evening_summary(items, now_u, now_ts, can_send):
             allit += SC.history()
         except Exception:  # noqa: BLE001
             pass
-    sel = [x for x in allit if x.get("stance") == "favorevole" and x.get("entry_ts", 0) >= start and E.IN_SCOPE(x)]
+    sel = [x for x in allit if x.get("stance") == "favorevole" and x.get("entry_ts", 0) >= start and E.IN_SCOPE(x) and not (E.GOLD_ONLY and x.get("symbol"))]  # solo oro
     if not sel:
         return 0
     closed = [x for x in sel if x.get("status") in ("target", "stop", "none") and x.get("r") is not None]

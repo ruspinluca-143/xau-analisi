@@ -1,9 +1,12 @@
 # Manuale d'uso — XAU Analisi
 
-Questo manuale spiega come si usa ogni parte dell'app e a cosa serve. Si aggiorna a ogni modifica: la sezione "Novità" in alto dice cosa è cambiato e quando. Ultimo aggiornamento: 24/11/2026.
+Questo manuale spiega come si usa ogni parte dell'app e a cosa serve. Si aggiorna a ogni modifica: la sezione "Novità" in alto dice cosa è cambiato e quando. Ultimo aggiornamento: 03/12/2026.
 
 ## Novità (ultime modifiche)
 
+- **03/12/2026** — **Chiamate solo sull'oro**: niente più avvisi, segnali, esiti o riepiloghi su titoli, azioni e cripto. Lo scanner è spento nel codice (non basta più la variabile `SCANNER` su Render per riaccenderlo) e i vecchi segnali di titoli e cripto non si mostrano né si contano più in **Segnali automatici**, nel riepilogo di oggi e nell'archivio sul telefono. Restano i promemoria (7:00 e notizie rosse). La ricerca a mano di un titolo (campo "Cerca strumento") funziona ancora come analisi, senza avvisi.
+- **03/12/2026** — **Operazioni: cancella un intervallo di date.** In "Ultime operazioni" scegli **Dal** e **Al** (estremi compresi): l'app dice quante operazioni ci sono nell'intervallo, chiede conferma e, dopo, scrive **quante righe ha cancellato** e quante operazioni restano. Non tocca depositi e prelievi.
+- **03/12/2026** — **Perché arrivano quasi solo SHORT:** il motore tratta BUY e SHORT allo stesso modo (provato con prezzi specchiati: stessi segnali). Nei dati salvati (13-20/11) l'oro è sceso da circa 3.880 a 3.510 e il BUY scatta solo quando il prezzo chiude sopra il massimo delle ultime 20 barre, cosa che in una discesa non capita: 25 BUY contro 734 SHORT, nessun BUY nei time frame 30m/1h/4h/1d, e quei BUY erano comunque "sfavorevoli" o "nessun vantaggio", quindi senza avviso. In più la **Time Machine** pesca da mosse recenti, che includono la discesa: a parità di ingresso e rischio, in un ribasso il BUY ha meno probabilità di target dello SHORT (nella prova 24% contro 41% a 2R), quindi meno BUY risultano "favorevoli". Un BUY favorevole arriverà quando l'oro riprenderà a salire.
 - **24/11/2026** — **Le notifiche arrivano solo su Telegram**: ntfy non si usa più (se Telegram è collegato, il server non prova nemmeno ntfy). Nessuna attesa e niente più errori di ntfy.
 - **24/11/2026** — **Avvisi solo oltre il 30% di probabilità di target**: sul telefono ti arriva un segnale solo se, nella simulazione, il target arriva prima dello stop in più del 30% dei casi. Lo cambi in Avvisi, "Notifiche sul telefono" (0 = tutti). I segnali sotto soglia restano nell'elenco dei Segnali automatici, senza avviso.
 - **23/11/2026** — **Restano solo i time frame 30 minuti, 1 ora, 4 ore e giornaliero** (tolto anche il 5 minuti, che nei dati era il più debole: 71 segnali, 8% di target). Con il 5 minuti sono sparite anche le aperture di **Londra** e **New York**, che esistevano solo a 5 minuti: resta il **Breakout**. I segnali vecchi su 5 minuti non si vedono né si contano più e non mandano più avvisi.
@@ -120,17 +123,17 @@ A cosa serve: farti arrivare i segnali e capire come stanno andando.
 - Le probabilità del mercato di previsione Polymarket sulle prossime decisioni della Fed. Sono scommesse con soldi veri: un termometro delle aspettative, non una previsione dell'app.
 
 ### Segnali automatici
-A cosa serve: l'elenco completo di tutti i segnali favorevoli trovati dal server da solo, anche con l'app chiusa, con com'è andata (target, stop, ancora aperto). Include **oro, titoli e cripto**.
+A cosa serve: l'elenco completo di tutti i segnali favorevoli trovati dal server da solo, anche con l'app chiusa, con com'è andata (target, stop, ancora aperto). Dal 03/12/2026 include **solo l'oro**.
 - **Statistiche** in alto: segnali chiusi, target e stop, percentuale di vinte, R totale e curva.
 - **Scarica segnali (CSV):** salva in un file i segnali che vedi con i filtri attivi (data, strumento, time frame, setup, direzione, target, prezzi, esito, R, livello) per analizzarli fuori dall'app.
-- **Filtri:** strumento (oro, titoli, cripto), time frame, setup, direzione, target ed esito. Cambiano elenco e numeri. **Togli i filtri** li azzera.
-- **Dove sbagli:** confronta le categorie dalla peggiore alla migliore (strumento, simbolo, livello, time frame, setup, direzione, target, ora, giorno) con percentuale di target e stop, R medio e R totale. Ogni categoria con meno di 8 segnali chiusi è segnata "pochi casi": col caso pesa molto, quindi cerca i punti deboli che restano tali quando i segnali aumentano.
+- **Filtri:** time frame, setup, direzione, target ed esito. Cambiano elenco e numeri. **Togli i filtri** li azzera.
+- **Dove sbagli:** confronta le categorie dalla peggiore alla migliore (time frame, setup, direzione, target, ora, giorno) con percentuale di target e stop, R medio e R totale. Ogni categoria con meno di 8 segnali chiusi è segnata "pochi casi": col caso pesa molto, quindi cerca i punti deboli che restano tali quando i segnali aumentano.
 - **Azzera da adesso:** ricomincia il conteggio da questo momento sul tuo telefono; i segnali precedenti non si mostrano né si contano ma non sono cancellati. **Ripristina tutto** li rimette.
-- **Livello dei titoli:** "netto" è il criterio più severo (almeno 20 casi e R medio oltre 2 volte l'incertezza), "possibile" è quello normale.
-- Gli ultimi segnali stanno anche in un **archivio sul telefono** (120 giorni): restano anche se il server si azzera.
+- **Perché quasi solo SHORT?** Il BUY scatta quando una barra chiude sopra il massimo delle ultime 20; lo SHORT quando chiude sotto il minimo. Se l'oro scende per giorni, i BUY non scattano quasi mai (vedi la voce del 03/12/2026 in Novità). Non è un errore dell'app.
+- Gli ultimi segnali stanno anche in un **archivio sul telefono** (120 giorni): restano anche se il server si azzera. Quelli di titoli e cripto vengono tolti dall'archivio.
 
 ### Scanner titoli e cripto
-- Il riquadro non si vede più: lo scanner controlla circa 108 strumenti (100 grandi titoli USA e 8 cripto) su giornaliero (a fine giornata e al mattino) e su 1 ora (ogni ora durante la Borsa USA), buy e short e i suoi segnali favorevoli stanno nei **Segnali automatici**, con le notifiche.
+- **Spento dal 03/12/2026** (chiamate solo sull'oro). Il riquadro non si vede e non c'è nessuna scansione, nessun avviso e nessun esito su titoli e cripto. Prima controllava circa 108 strumenti (100 grandi titoli USA e 8 cripto); per riaccenderlo bisogna cambiare il codice (`GOLD_ONLY` in `engine.py`).
 
 ### Report dei segnali favorevoli
 - Il tuo diario personale: solo i segnali che hai visto tu con l'app aperta su questo telefono, seguiti fino a target, stop o fine finestra. È diverso dai Segnali automatici, che sono l'elenco completo del server.
@@ -183,6 +186,7 @@ A cosa serve: caricare le tue operazioni di MetaTrader 5, vedere come stai andan
 
 ### Ultime operazioni
 - Le ultime 60 operazioni, con **Esporta CSV** e **Cancella dati**.
+- **Cancella un intervallo di date:** scegli **Dal** e **Al** (il giorno di chiusura delle operazioni, estremi compresi). Sotto compare quante operazioni ci sono nell'intervallo; **Cancella queste operazioni** chiede conferma e poi scrive **quante righe sono state cancellate** e quante operazioni restano salvate. Se nell'intervallo c'è una voce "Swap del periodo" viene cancellata con le altre e te lo dice. Non tocca depositi e prelievi. Non si può annullare: prima usa **Esporta CSV** o **Salva copia di sicurezza**. Attenzione: un **Ripristina da copia** fatto dopo rimette le operazioni cancellate (il ripristino unisce).
 - **Copia di sicurezza:** **Salva copia di sicurezza** scarica un file con operazioni, depositi e prelievi, diario, archivio dei segnali e impostazioni. **Ripristina da copia** lo rilegge **unendo** i dati: non cancella e non sovrascrive quelli già presenti. Tieni il file fuori dal telefono (cloud, email).
 
 ### E se… (cosa sarebbe cambiato)
@@ -204,7 +208,7 @@ A cosa serve: ricevere avvisi **anche con l'app chiusa**, grazie a un bot di **T
 ### Cosa arriva
 - **Promemoria delle 7:00:** "Buongiorno - carica l'email di Vantage".
 - **30 minuti prima di una notizia rossa** (USD, EUR, GBP).
-- **Segnali favorevoli** su oro, titoli e cripto, con target 2R, 3R o 4R. Il titolo ha sempre la forma **STRUMENTO-BUY/SELL-TIME FRAME-R** (per esempio `XAUUSD-SELL-5min-4R`), in grassetto su Telegram; nel testo trovi il setup, ingresso, stop e target. Se nello stesso giro ce ne sono più di uno, arrivano **in un solo messaggio**, con una riga in grassetto per ciascuno.
+- **Segnali favorevoli solo sull'oro** (dal 03/12/2026: niente titoli, azioni e cripto), con target 2R, 3R o 4R. Il titolo ha sempre la forma **STRUMENTO-BUY/SELL-TIME FRAME-R** (per esempio `XAUUSD-SELL-5min-4R`), in grassetto su Telegram; nel testo trovi il setup, ingresso, stop e target. Se nello stesso giro ce ne sono più di uno, arrivano **in un solo messaggio**, con una riga in grassetto per ciascuno.
 - **Esiti** dei segnali già avvisati (target, stop).
 - **Riepilogo serale (dopo le 22):** un solo messaggio con i segnali favorevoli di oggi, quanti a target e stop, l'R totale e il time frame più debole e più forte (se ci sono almeno 3 chiusi). Si disattiva dalle scelte in Avvisi.
 - **Prova:** quando premi "Manda una notifica di prova".

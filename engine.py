@@ -38,6 +38,7 @@ TF = {
 }
 TF_ORDER = ["30m", "1h", "4h", "1d"]  # solo questi time frame (scelta di Luca, 23/11/2026): niente 1m, 5m, 15m, 1w
 IN_SCOPE = lambda x: x.get("tf") in TF_ORDER and x.get("rr") in DEFAULT_RRS  # un segnale conta (si mostra, si conta, si notifica) solo con time frame e target scelti
+GOLD_ONLY = True  # scelta di Luca (03/12/2026): chiamate e avvisi SOLO sull'oro, niente titoli, azioni e cripto (lo scanner resta spento: vedi scanner.enabled())
 SHORT_TF = ("30m", "1h")
 LONG_TF = ("4h", "1d", "1w")
 O, H, L, C = 1, 2, 3, 4  # indici nelle barre (ts, o, h, l, c)

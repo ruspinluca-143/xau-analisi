@@ -698,10 +698,11 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#opp
 const LOG_URL = "https://raw.githubusercontent.com/ruspinluca-143/xau-analisi/dati/log.json";
 let AUTO = null, AF = "all";
 /* archivio sul telefono: ogni segnale visto dal server resta qui anche se il server si azzera (riavvio, nuova pubblicazione) */
+const isGoldSig = (x) => !x.symbol || String(x.symbol).toUpperCase() === "XAUUSD"; // solo oro (scelta di Luca, 03/12/2026): titoli, azioni e cripto non si mostrano né si contano più
 function archiveMerge(list) {
   let ar = {}; try { ar = JSON.parse(localStorage.getItem("xau_archive_v1") || "{}"); } catch (e) { ar = {}; }
-  list.forEach((x) => { if (x && x.id) ar[x.id] = x; }); // la versione del server (esito aggiornato) vince
-  const now = Date.now() / 1000, arr = Object.values(ar).filter((x) => (x.entry_ts || 0) > now - 120 * 86400).sort((a, b) => b.entry_ts - a.entry_ts).slice(0, 1500);
+  list.forEach((x) => { if (x && x.id && isGoldSig(x)) ar[x.id] = x; }); // la versione del server (esito aggiornato) vince
+  const now = Date.now() / 1000, arr = Object.values(ar).filter((x) => isGoldSig(x) && (x.entry_ts || 0) > now - 120 * 86400).sort((a, b) => b.entry_ts - a.entry_ts).slice(0, 1500);
   arr.forEach((x) => { if (x.status === "open" && x.entry_ts < now - 3 * 86400) x.status = "nd"; }); // aperto da giorni e senza notizie: esito non determinabile
   try { localStorage.setItem("xau_archive_v1", JSON.stringify(Object.fromEntries(arr.map((x) => [x.id, x])))); } catch (e) { /* memoria piena: resta la copia del server */ }
   return arr;
@@ -738,8 +739,7 @@ function sigRows(items) {
 function renderAuto() {
   const st = $("#autoStats"), tb = $("#autoTable");
   if (AUTO === null) { st.innerHTML = '<p class="muted">Non riesco a leggere il registro dei segnali adesso.</p>'; tb.innerHTML = ""; return; }
-  const isGold = (x) => !x.symbol || x.symbol === "XAUUSD";
-  const base = AUTO.filter((x) => x.stance === "favorevole" && RR_OK(x) && TF_OK(x) && afterReset(x)); // oro, titoli e cripto nello stesso elenco; i filtri separano gli strumenti
+  const base = AUTO.filter((x) => isGoldSig(x) && x.stance === "favorevole" && RR_OK(x) && TF_OK(x) && afterReset(x)); // solo oro (03/12/2026)
   if (window.autoBreakdown) window.autoBreakdown(base); // tabella "Dove sbagli"
   const all = base.filter(window.autoPass || (() => true)); // filtri scelti dall'utente
   window.autoCurrent = all; // per "Scarica segnali (CSV)"

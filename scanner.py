@@ -94,13 +94,23 @@ def _as_log_item(s):
             "favs": s.get("favs", []), "status": "open", "r": None, "notified": False, "out_sent": False, "src": "scanner"}
 
 
+def enabled():
+    """Lo scanner di titoli e cripto è SPENTO per scelta di Luca (03/12/2026: chiamate solo sull'oro). Si riaccende solo con engine.GOLD_ONLY = False
+    (e senza SCANNER=0). Spento = niente scansioni, niente avvisi, niente esiti, e i suoi vecchi segnali non compaiono più in nessun elenco."""
+    return (not E.GOLD_ONLY) and os.environ.get("SCANNER", "1") != "0"
+
+
 def history():
+    if not enabled():
+        return []
     _load()
     return list(STATE["hist"].values())
 
 
 def flush():
     """Invia in UN SOLO messaggio i segnali favorevoli non ancora notificati (anche quelli rimasti indietro per un errore 429) e, in un altro, gli esiti nuovi."""
+    if not enabled():
+        return 0
     _load()
     import notify as N
     if not (N.enabled() or TOPIC):
@@ -138,6 +148,8 @@ def flush():
 
 def resolve_open(force=False):
     """Segue i segnali dello scanner fino a target, stop o fine finestra (al massimo ogni 5 minuti) e avvisa dell'esito."""
+    if not enabled():
+        return 0
     _load()
     now = time.time()
     with LOCK:
@@ -241,6 +253,9 @@ def _fmt(x):
 
 def scan(tfs, limit=None, dry=False):
     """Scansione completa dei time frame indicati. Restituisce i segnali nuovi."""
+    if not enabled():
+        print("Scanner spento (solo oro): nessuna scansione.")
+        return []
     _load()
     now_ts = int(time.time())
     syms = SYMBOLS[:limit] if limit else SYMBOLS
@@ -300,6 +315,8 @@ def due(now=None):
 
 def maybe_start():
     """Chiamata a ogni controllo automatico (ogni minuto): se è ora, avvia la scansione in un thread."""
+    if not enabled():
+        return False
     threading.Thread(target=resolve_open, daemon=True).start()  # esiti dei segnali già trovati (ogni 5 minuti al massimo)
     with LOCK:
         if STATE["running"]:
@@ -325,6 +342,8 @@ def maybe_start():
 
 
 def snapshot():
+    if not enabled():
+        return {"running": False, "runs": {}, "signals": [], "symbols": 0, "errors": {}, "off": True}
     _load()
     sigs = [s for tf in ("1d", "1h") for s in STATE["signals"].get(tf, [])]
     return {"running": STATE["running"], "runs": STATE["runs"], "signals": sigs, "symbols": len(SYMBOLS), "errors": STATE["errors"]}

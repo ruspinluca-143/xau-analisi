@@ -453,7 +453,7 @@
 
   /* ---------- schermata ---------- */
   function render() {
-    updateCount();
+    updateCount(); delPreview();
     if (!document.querySelector("#opData")) return;
     const syms = [...new Set(T.map((t) => t.sym))];
     if (view.sym !== "all" && !syms.includes(view.sym)) view.sym = "all";
@@ -528,9 +528,47 @@
     seg(el, [{ label: "Mensile", value: "1" }, { label: "Trimestrale", value: "3" }, { label: "Annuale", value: "12" }, { label: "3 anni", value: "36" }, { label: "5 anni", value: "60" }, { label: "Scegli…", value: "custom" }], view.horizon || "1", (v) => { view.horizon = v; buildProjSeg(); render(); });
     const box = document.querySelector("#opProjYearsBox"); if (box) box.hidden = view.horizon !== "custom";
   }
+  /* ---------- cancella le operazioni in un intervallo di date ----------
+     Conta il giorno di chiusura (lo stesso che vedi nell'elenco), estremi compresi. Non tocca depositi e prelievi.
+     Prima dice quante sono e chiede conferma; dopo dice quante righe ha cancellato (e riverifica nella memoria del telefono). */
+  const ddy = (ms) => { const d = new Date(ms); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`; };
+  const dayMs = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN; };
+  function delSelection() { // { err } oppure { a, b, rows, ops, adj }: ops = operazioni vere, adj = voci di swap del periodo
+    const fa = document.querySelector("#opDelFrom"), fb = document.querySelector("#opDelTo");
+    const a = dayMs(fa && fa.value), b = dayMs(fb && fb.value);
+    if (isNaN(a) || isNaN(b)) return { err: "Scegli le due date: «Dal» e «Al»." };
+    if (a > b) return { err: "La data «Dal» è dopo la data «Al»: inverti le due date." };
+    const rows = T.filter((t) => t.ct >= a && t.ct < b + 86400000);
+    const adj = rows.filter((t) => t.kind === "adj").length;
+    return { a, b, rows, ops: rows.length - adj, adj };
+  }
+  const delWhat = (s) => `${s.ops} ${s.ops === 1 ? "operazione" : "operazioni"}` + (s.adj ? ` (più ${s.adj} ${s.adj === 1 ? "voce" : "voci"} di swap del periodo)` : "");
+  function delPreview() {
+    const el = document.querySelector("#opDelPreview"); if (!el) return;
+    const s = delSelection();
+    el.textContent = s.err ? s.err : s.rows.length ? `Dal ${ddy(s.a)} al ${ddy(s.b)} ci sono ${delWhat(s)}.` : `Dal ${ddy(s.a)} al ${ddy(s.b)} non c'è nessuna operazione.`;
+    el.style.color = s.err || !s.rows.length ? "var(--muted)" : "var(--ink)";
+  }
+  function delRange() {
+    const out = document.querySelector("#opDelMsg"), say = (t, bad) => { out.textContent = t; out.style.color = bad ? "var(--red)" : "var(--green)"; };
+    const s = delSelection();
+    if (s.err) return say(s.err, true);
+    if (!s.rows.length) return say(`Non ho cancellato niente (0 righe): dal ${ddy(s.a)} al ${ddy(s.b)} non c'è nessuna operazione.`, true);
+    if (!confirm(`Cancello ${delWhat(s)} chiuse dal ${ddy(s.a)} al ${ddy(s.b)} (estremi compresi)? Non si può annullare.`)) return say("Annullato: non ho cancellato niente (0 righe).", false);
+    const before = T.length, gone = new Set(s.rows);
+    T = T.filter((t) => !gone.has(t)); save();
+    const removed = before - T.length;
+    let stored = -1; try { stored = JSON.parse(localStorage.getItem(KEY) || "[]").length; } catch (e) { stored = -1; }
+    if (stored !== T.length) { say(`Attenzione: le ho tolte dalla pagina (${removed} righe) ma il telefono non ha salvato la modifica: riprova prima di chiudere l'app.`, true); return render(); }
+    say(`Cancellate ${removed} righe: ${delWhat(s)}, dal ${ddy(s.a)} al ${ddy(s.b)}. Restano ${T.filter((t) => !t.kind).length} operazioni salvate.`);
+    document.querySelector("#opDelFrom").value = ""; document.querySelector("#opDelTo").value = "";
+    render();
+  }
   function init() {
     const f = document.querySelector("#opFile"); if (!f) return;
     buildProjSeg();
+    const dFr = document.querySelector("#opDelFrom"), dTo = document.querySelector("#opDelTo"), dBt = document.querySelector("#opDelRange");
+    if (dFr && dTo && dBt) { dFr.onchange = dTo.onchange = dFr.oninput = dTo.oninput = delPreview; dBt.onclick = delRange; }
     const md = document.querySelector("#movDate"); if (md) md.value = new Date().toISOString().slice(0, 10);
     const ma = document.querySelector("#movAdd"); if (ma) ma.onclick = addMovement;
     const yrs = document.querySelector("#opProjYears"); if (yrs) yrs.oninput = () => { if (yrs.value !== "" && (+yrs.value < 1 || +yrs.value > 40)) yrs.value = Math.max(1, Math.min(40, +yrs.value)); render(); };

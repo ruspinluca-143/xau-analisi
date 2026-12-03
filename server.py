@@ -371,11 +371,10 @@ def api_scan(q):
 
 def api_tick(q):
     """Controllo dei segnali + avvisi ntfy. Lo chiama un servizio esterno ogni minuto (sveglia anche il server)."""
-    try:  # scanner di titoli e cripto: acceso (i suoi segnali stanno nello stesso elenco dell'oro); si spegne con la variabile d'ambiente SCANNER=0
-        if os.environ.get("SCANNER", "1") == "0":
-            raise RuntimeError("scanner spento")
+    try:  # scanner di titoli e cripto: SPENTO per scelta di Luca (03/12/2026, solo oro): si riaccende solo con engine.GOLD_ONLY = False e SCANNER diverso da 0
         import scanner as SC
-        SC.maybe_start()
+        if SC.enabled():
+            SC.maybe_start()
     except Exception:  # noqa: BLE001  (se non parte, i segnali sull'oro vanno avanti lo stesso)
         pass
     with TICK_LOCK:
@@ -509,18 +508,19 @@ def api_polymarket(q):
 
 
 def api_log(q):
-    """Registro dei segnali trovati dal server (oro + scanner di titoli e cripto). Dopo un riavvio si ripristina dal ramo dati."""
+    """Registro dei segnali trovati dal server (solo oro dal 03/12/2026; lo scanner di titoli e cripto è spento). Dopo un riavvio si ripristina dal ramo dati."""
     try:
         import notify as N
         items = N.load_log()
     except Exception:  # noqa: BLE001
         items = []
-    if os.environ.get("SCANNER", "1") != "0":
-        try:
-            import scanner as SC
-            items = list(items) + SC.history()
-        except Exception:  # noqa: BLE001
-            pass
+    try:
+        import scanner as SC
+        items = list(items) + SC.history()  # vuoto finché lo scanner è spento
+    except Exception:  # noqa: BLE001
+        pass
+    if E.GOLD_ONLY:  # nessun segnale di titoli o cripto, nemmeno vecchio
+        items = [x for x in items if not x.get("symbol") or str(x.get("symbol")).upper() == "XAUUSD"]
     return sorted(items, key=lambda x: x.get("entry_ts", 0))
 
 

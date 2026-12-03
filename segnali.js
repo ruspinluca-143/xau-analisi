@@ -18,10 +18,7 @@
     rr: { label: "Target", get: (x) => x.rr + "R", order: ["2R", "3R", "4R"] },
     hour: { label: "Ora", get: (x) => String(hourOf(x)).padStart(2, "0") + ":00", order: null },
     wd: { label: "Giorno", get: (x) => wdOf(x), order: ["Lun", "Mar", "Mer", "Gio", "Ven"] },
-    kind: { label: "Strumento", get: (x) => KINDN[kindOf(x)], order: ["Oro", "Titoli", "Cripto"] },
-    sym: { label: "Simbolo", get: (x) => x.symbol || "XAUUSD", order: null, limit: 12 },
-    tier: { label: "Livello", get: (x) => (x.tier === "netto" ? "Netto" : x.tier === "possibile" ? "Possibile" : "Oro (criterio normale)"), order: null },
-  };
+  }; // niente più "Strumento", "Simbolo", "Livello": dal 03/12/2026 i segnali sono solo sull'oro (un solo valore possibile)
   const F = { tf: "", setup: "", dir: "", rr: "", res: "", kind: "" }; // filtri attivi
   let DIM = "tf";
   const FKEY = { tf: "tf", setup: "setup", dir: "dir", rr: "rr", kind: "kind", hour: null, wd: null, sym: null, tier: null };
@@ -29,8 +26,7 @@
     && (skip === "rr" || !F.rr || String(x.rr) === F.rr) && (skip === "kind" || !F.kind || kindOf(x) === F.kind) && (!F.res || (F.res === "open" ? x.status === "open" : F.res === "chiusi" ? ["target", "stop", "none"].includes(x.status) : x.status === F.res));
   window.autoPass = (x) => passes(x, null);
   const opt = (v, t) => `<option value="${v}">${t}</option>`;
-  box.innerHTML = `<label class="small">Strumento<select data-f="kind">${opt("", "Tutti")}${opt("oro", "Oro")}${opt("titoli", "Titoli")}${opt("cripto", "Cripto")}</select></label>
-    <label class="small">Time frame<select data-f="tf">${opt("", "Tutti")}${DIMS.tf.order.map((v) => opt(v, v)).join("")}</select></label>
+  box.innerHTML = `<label class="small">Time frame<select data-f="tf">${opt("", "Tutti")}${DIMS.tf.order.map((v) => opt(v, v)).join("")}</select></label>
     <label class="small">Setup<select data-f="setup">${opt("", "Tutti")}${opt("breakout", "Breakout")}</select></label>
     <label class="small">Direzione<select data-f="dir">${opt("", "Tutte")}${opt("buy", "BUY")}${opt("sell", "SHORT")}</select></label>
     <label class="small">Target<select data-f="rr">${opt("", "Tutti")}${opt("2", "2R")}${opt("3", "3R")}${opt("4", "4R")}</select></label>
