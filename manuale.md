@@ -1,9 +1,10 @@
 # Manuale d'uso — XAU Analisi
 
-Questo manuale spiega come si usa ogni parte dell'app e a cosa serve. Si aggiorna a ogni modifica: la sezione "Novità" in alto dice cosa è cambiato e quando. Ultimo aggiornamento: 03/12/2026.
+Questo manuale spiega come si usa ogni parte dell'app e a cosa serve. Si aggiorna a ogni modifica: la sezione "Novità" in alto dice cosa è cambiato e quando. Ultimo aggiornamento: 10/12/2026.
 
 ## Novità (ultime modifiche)
 
+- **10/12/2026** — **Operazioni: i periodi nascono da soli e si vede solo quello in corso.** I periodi vanno **dal 9 all'8 del mese dopo** (per esempio **9 dic – 8 gen 2027**). L'app legge il calendario: il periodo in corso c'è sempre, anche se non hai ancora operazioni, e il 9 di ogni mese ne parte uno nuovo senza che tu faccia nulla; i mesi senza operazioni compaiono lo stesso (a zero), così non ci sono buchi. Quando apri Operazioni vedi **solo il periodo in corso**: per guardare un mese passato lo scegli dal menu, e **Tutto lo storico** è l'ultima voce del menu. Il confronto tra periodi mostra gli ultimi 6, con il pulsante **Mostra tutti i periodi**.
 - **03/12/2026** — **Chiamate solo sull'oro**: niente più avvisi, segnali, esiti o riepiloghi su titoli, azioni e cripto. Lo scanner è spento nel codice (non basta più la variabile `SCANNER` su Render per riaccenderlo) e i vecchi segnali di titoli e cripto non si mostrano né si contano più in **Segnali automatici**, nel riepilogo di oggi e nell'archivio sul telefono. Restano i promemoria (7:00 e notizie rosse). La ricerca a mano di un titolo (campo "Cerca strumento") funziona ancora come analisi, senza avvisi.
 - **03/12/2026** — **Operazioni: cancella un intervallo di date.** In "Ultime operazioni" scegli **Dal** e **Al** (estremi compresi): l'app dice quante operazioni ci sono nell'intervallo, chiede conferma e, dopo, scrive **quante righe ha cancellato** e quante operazioni restano. Non tocca depositi e prelievi.
 - **03/12/2026** — **Perché arrivano quasi solo SHORT:** il motore tratta BUY e SHORT allo stesso modo (provato con prezzi specchiati: stessi segnali). Nei dati salvati (13-20/11) l'oro è sceso da circa 3.880 a 3.510 e il BUY scatta solo quando il prezzo chiude sopra il massimo delle ultime 20 barre, cosa che in una discesa non capita: 25 BUY contro 734 SHORT, nessun BUY nei time frame 30m/1h/4h/1d, e quei BUY erano comunque "sfavorevoli" o "nessun vantaggio", quindi senza avviso. In più la **Time Machine** pesca da mosse recenti, che includono la discesa: a parità di ingresso e rischio, in un ribasso il BUY ha meno probabilità di target dello SHORT (nella prova 24% contro 41% a 2R), quindi meno BUY risultano "favorevoli". Dal 25/11 l'oro è risalito (da circa 3.460 a circa 3.700 il 3/12), ma nei dati del server nessuno dei 37 BUY su 30m/1h/4h/1d è risultato "favorevole" (contro 46 SHORT favorevoli su 84): la simulazione e lo storico guardano le ultime settimane, che includono la discesa, e penalizzano il BUY finché pesano più del rialzo. È un limite del metodo, non un errore di calcolo.
@@ -154,7 +155,7 @@ A cosa serve: caricare le tue operazioni di MetaTrader 5, vedere come stai andan
 ### Le mie operazioni (MetaTrader 5)
 - **Caricare:** incolla il testo dell'email di Vantage (Monthly o Daily Statement, tabella Deals) con **Incolla testo → Importa**, oppure **Carica file** (CSV o HTML). Le operazioni già salvate non si duplicano.
 - Il contatore dice quante operazioni sono salvate su questo telefono.
-- **Periodi dal 9 all'8 del mese dopo**, per data di chiusura. I dati provvisori ricavati da video vengono sostituiti dall'estratto mensile.
+- **Periodi dal 9 all'8 del mese dopo**, per data di chiusura (per esempio 9 dic – 8 gen 2027). Si creano da soli leggendo il calendario: il 9 di ogni mese parte il periodo nuovo. All'apertura vedi **solo il periodo in corso**; col menu in alto scegli un periodo passato o **Tutto lo storico** (ultima voce). Sotto il menu una riga dice dove sei e quando parte il periodo successivo. I dati provvisori ricavati da video vengono sostituiti dall'estratto mensile.
 - Le statistiche mostrano: risultato netto, **dopo tasse (26%)**, operazioni, percentuale di vinte, profit factor, media di vincita e perdita, migliore e peggiore, durata, commissioni e swap.
 
 ### Analisi dei risultati
@@ -182,7 +183,7 @@ A cosa serve: caricare le tue operazioni di MetaTrader 5, vedere come stai andan
 - Un consiglio di dimensione in base al capitale, al calo massimo che accetti e a come operi davvero (una singola operazione non oltre il 5% del capitale). È solo analisi: non è un ordine.
 
 ### Confronto tra periodi
-- Barre e righe dei periodi, con risultato e dopo tasse.
+- Barre e righe dei periodi (dal 9 all'8), con risultato e dopo tasse. Si vedono gli **ultimi 6 periodi**, compreso quello in corso e quelli senza operazioni (a zero); **Mostra tutti i periodi** li apre tutti, **Mostra solo gli ultimi 6 periodi** li richiude.
 
 ### Ultime operazioni
 - Le ultime 60 operazioni, con **Esporta CSV** e **Cancella dati**.

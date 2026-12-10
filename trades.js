@@ -149,6 +149,16 @@
     const a = new Date(st), b = new Date(Date.UTC(a.getUTCFullYear(), a.getUTCMonth() + 1, START_DAY - 1));
     return `${a.getUTCDate()} ${MESI[a.getUTCMonth()]} – ${b.getUTCDate()} ${MESI[b.getUTCMonth()]} ${b.getUTCFullYear()}`;
   }
+  /* Il calendario decide qual è il periodo in corso (ora del broker ≈ ora italiana + 1, come nel resto dell'app), anche se non ci sono ancora operazioni:
+     il 9 di ogni mese parte da solo il periodo nuovo, e i periodi senza operazioni non lasciano buchi nell'elenco. */
+  const nextStart = (st) => { const d = new Date(st); return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, START_DAY); };
+  const curStart = () => periodStart(Date.now() + 3600000);
+  function allStarts(pool) { // dal primo periodo con operazioni fino a quello in corso, dal più recente al più vecchio
+    let lo = curStart(), hi = lo;
+    pool.forEach((t) => { const s = periodStart(t.ct); if (s < lo) lo = s; if (s > hi) hi = s; });
+    const out = []; for (let s = lo; s <= hi; s = nextStart(s)) out.push(s);
+    return out.reverse();
+  }
   function stats(L0) {
     const L = L0.filter((t) => !t.kind), adj = L0.filter((t) => t.kind === "adj").reduce((a, t) => a + t.net, 0);
     const n = L.length, w = L.filter((t) => t.net > 0), l = L.filter((t) => t.net < 0);
@@ -458,15 +468,17 @@
     const syms = [...new Set(T.map((t) => t.sym))];
     if (view.sym !== "all" && !syms.includes(view.sym)) view.sym = "all";
     const pool = view.sym === "all" ? T : T.filter((t) => t.sym === view.sym);
-    const starts = [...new Set(pool.map((t) => periodStart(t.ct)))].sort((a, b) => b - a);
-    if (view.period !== "all" && !starts.includes(+view.period)) view.period = starts.length ? String(starts[0]) : "all";
-    if (view.period === "all" && !view.touched && starts.length) view.period = String(starts[0]); // all'inizio: periodo più recente
+    const cur = curStart(), starts = allStarts(pool);
+    if (view.period !== "all" && !starts.includes(+view.period)) view.period = String(cur);
+    if (view.period === "all" && !view.touched) view.period = String(cur); // all'inizio: solo il periodo in corso (dal 9 in poi), non tutto lo storico
     const L = view.period === "all" ? pool : pool.filter((t) => periodStart(t.ct) === +view.period);
     document.querySelector("#opEmpty").hidden = T.length > 0;
     document.querySelector("#opData").hidden = T.length === 0;
     if (!T.length) return;
-    document.querySelector("#opPeriod").innerHTML = `<option value="all">Tutto lo storico</option>` + starts.map((s) => `<option value="${s}" ${String(s) === view.period ? "selected" : ""}>${periodLabel(s)}</option>`).join("");
+    document.querySelector("#opPeriod").innerHTML = starts.map((s) => `<option value="${s}" ${String(s) === view.period ? "selected" : ""}>${periodLabel(s)}${s === cur ? " · in corso" : ""}</option>`).join("") + `<option value="all">Tutto lo storico</option>`;
     document.querySelector("#opPeriod").value = view.period;
+    const pn = document.querySelector("#opPeriodNote");
+    if (pn) { const nx = new Date(nextStart(cur)); pn.textContent = view.period === String(cur) ? `Periodo in corso. Il ${nx.getUTCDate()} ${MESI[nx.getUTCMonth()]} ${nx.getUTCFullYear()} parte da solo il periodo successivo.` : view.period === "all" ? "Stai guardando tutto lo storico insieme: scegli un periodo per vedere un mese solo." : `Periodo passato. Quello in corso è ${periodLabel(cur)}.`; }
     document.querySelector("#opSym").innerHTML = `<option value="all">Tutti i simboli</option>` + syms.map((s) => `<option ${s === view.sym ? "selected" : ""}>${esc(s)}</option>`).join("");
     document.querySelector("#opSym").hidden = syms.length < 2;
     const s = stats(L);
@@ -477,7 +489,7 @@
         box("Profit factor", s.pf == null ? "–" : s.pf === Infinity ? "∞" : num(s.pf)) + box("Media vincita", sg(s.avgW || 0), "g") + box("Media perdita", num(s.avgL || 0), "r") +
         box("Migliore", sg(s.best), cls(s.best)) + box("Peggiore", num(s.worst), cls(s.worst)) + box("Media a operazione", sg(s.exp), cls(s.exp)) +
         box("Durata media", fdur(s.dur)) + box("Commissioni + swap", num(s.cost), cls(s.cost)) + (wdPer > 0 ? box("Prelevato nel periodo", num(wdPer, 2), "r") : "")
-      : '<p class="muted">Nessuna operazione in questo periodo.</p>';
+      : `<p class="muted">Nessuna operazione in questo periodo${view.period === String(cur) ? " (è appena iniziato o devi ancora caricare il rapporto di MT5)" : ""}.</p>`;
     document.querySelector("#opTaxNote").textContent = s.n ? (s.net > 0 ? `Tasse stimate: ${num(s.net - afterTax(s.net))} (26% del guadagno netto del periodo). ` : "Periodo in perdita: nessuna tassa stimata. ") + "È una stima indicativa: la tassazione vera dipende dalla tua situazione (per esempio dalla compensazione delle perdite)." : "";
     extra(L);
     // curva
@@ -498,7 +510,8 @@
       return `<div class="sigrow"><div class="sr1"><b class="dir ${d}">${d === "buy" ? "BUY" : "SHORT"}</b><span>${x.n} operazioni</span><span class="when ${cls(x.net)}">${x.n ? sg(x.net) : "–"}</span></div>${x.n ? `<div class="sr2"><span>Vinte <b>${pct(x.win)}</b></span><span>Media <b>${sg(x.exp)}</b></span><span>Durata <b>${fdur(x.dur)}</b></span></div>` : ""}</div>`;
     }).join("");
     // confronto periodi
-    document.querySelector("#opPeriods").innerHTML = starts.map((st) => {
+    const cmp = view.allPer ? starts : starts.slice(0, 6); // di default solo gli ultimi 6 periodi: tutti insieme confondono
+    document.querySelector("#opPeriods").innerHTML = cmp.map((st) => {
       const x = stats(pool.filter((t) => periodStart(t.ct) === st));
       return `<div class="sigrow"><div class="sr1"><b>${periodLabel(st)}</b><span class="when ${cls(x.net)}" style="font-weight:700">${sg(x.net)}</span></div><div class="sr2"><span>Dopo tasse <b>${sg(afterTax(x.net))}</b></span><span>Operazioni <b>${x.n}</b></span><span>Vinte <b>${pct(x.win)}</b></span><span>Profit factor <b>${x.pf == null ? "–" : x.pf === Infinity ? "∞" : num(x.pf)}</b></span></div></div>`;
     }).join("");
@@ -507,13 +520,15 @@
     projection(pool);
     movements();
     lotAdvice(pool);
-    barChart("#cvOpPer", [...starts].reverse().map((st) => { const x = stats(pool.filter((t) => periodStart(t.ct) === st)); return { t: periodLabel(st), v: x.net, d: `${x.n} operazioni · vinte ${pct(x.win)}<br>Dopo tasse ${sg(afterTax(x.net))}` }; }));
+    const mo = document.querySelector("#opPerMore");
+    if (mo) { mo.hidden = starts.length <= 6; mo.textContent = view.allPer ? "Mostra solo gli ultimi 6 periodi" : `Mostra tutti i periodi (${starts.length})`; }
+    barChart("#cvOpPer", [...cmp].reverse().map((st) => { const x = stats(pool.filter((t) => periodStart(t.ct) === st)); return { t: periodLabel(st), v: x.net, d: `${x.n} operazioni · vinte ${pct(x.win)}<br>Dopo tasse ${sg(afterTax(x.net))}` }; }));
     // elenco
     document.querySelector("#opList").innerHTML = [...L].reverse().slice(0, 60).map((t) => t.kind === "adj"
       ? `<div class="sigrow"><div class="sr1"><b>Swap del periodo</b><span class="when">${dd(t.ct)}</span></div><div class="sr2"><span>Da totale del conto: finché non arriva l'estratto mensile</span></div><div class="sr3"><span class="pill ${t.net < 0 ? "red" : "green"}">${sg(t.net)}</span></div></div>`
       : `<div class="sigrow"><div class="sr1"><b class="dir ${t.dir}">${t.dir === "buy" ? "BUY" : "SHORT"}</b><span>${esc(t.sym)}${t.vol != null ? " · " + num(t.vol) + " lotti" : ""}</span><span class="when">${dd(t.ct)} ${hm(t.ct)}</span></div>
        <div class="sr2"><span>Apertura <b>${num(t.op)}</b></span><span>Chiusura <b>${num(t.cp)}</b></span><span>Durata <b>${fdur((t.ct - t.ot) / 60000)}</b></span></div>
-       <div class="sr3"><span class="pill ${t.net > 0 ? "green" : t.net < 0 ? "red" : ""}">${sg(t.net)}</span></div></div>`).join("");
+       <div class="sr3"><span class="pill ${t.net > 0 ? "green" : t.net < 0 ? "red" : ""}">${sg(t.net)}</span></div></div>`).join("") || '<p class="muted small">Nessuna operazione nel periodo scelto.</p>';
   }
   const dd = (ms) => { const d = new Date(ms); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
   const hm = (ms) => { const d = new Date(ms); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
@@ -582,6 +597,7 @@
     document.querySelector("#opPasteBtn").onclick = () => { const b = document.querySelector("#opPasteBox"); b.hidden = !b.hidden; };
     document.querySelector("#opImport").onclick = () => { const t = document.querySelector("#opText").value; if (t.trim()) { importText(t); document.querySelector("#opText").value = ""; document.querySelector("#opPasteBox").hidden = true; } };
     document.querySelector("#opPeriod").onchange = (e) => { view.period = e.target.value; view.touched = true; render(); };
+    const pm = document.querySelector("#opPerMore"); if (pm) pm.onclick = () => { view.allPer = !view.allPer; render(); };
     document.querySelector("#opSym").onchange = (e) => { view.sym = e.target.value; render(); };
     document.querySelector("#opClear").onclick = () => { if (confirm("Cancello tutte le operazioni salvate su questo telefono?")) { T = []; save(); view = { period: "all", sym: "all", horizon: "1" }; msg("Dati cancellati."); render(); } };
     document.querySelector("#opExport").onclick = () => {

@@ -179,6 +179,7 @@
     <div id="opData" hidden>
       <div class="card">
         <div class="row gap"><select id="opPeriod" aria-label="Periodo"></select><select id="opSym" aria-label="Simbolo"></select></div>
+        <p class="muted small" id="opPeriodNote" style="margin:8px 0 0"></p>
         <div id="opStats" class="statrow" style="margin-top:10px"></div>
         <p class="muted small" id="opTaxNote"></p>
       </div>
@@ -211,7 +212,7 @@
         <div class="row gap"><label class="small">Capitale sul conto (€) <input id="opCap" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 7000"></label>
         <label class="small">Calo massimo accettato <select id="opDdLim"><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option></select></label></div>
         <div id="opLot" style="margin-top:10px"></div></div>
-      <div class="card"><h3>Confronto tra periodi</h3><canvas id="cvOpPer" class="cv short"></canvas><div id="opPeriods"></div></div>
+      <div class="card"><h3>Confronto tra periodi</h3><canvas id="cvOpPer" class="cv short"></canvas><div id="opPeriods"></div><button class="btn" id="opPerMore" type="button" hidden style="margin-top:10px"></button></div>
       <div class="card"><h3>Ultime operazioni</h3><div id="opList"></div>
         <div class="row gap" style="margin-top:10px"><button class="btn" id="opExport">Esporta CSV</button><button class="btn" id="opClear">Cancella dati</button></div>
         <div class="ctl-label" style="margin-top:12px">Cancella un intervallo di date</div>
