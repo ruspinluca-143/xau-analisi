@@ -1,4 +1,4 @@
-/* Analisi avanzata delle mie operazioni: "E se…", confronto con la regola dell'app, mappa giorno × ora, riepilogo fiscale.
+/* Analisi avanzata delle mie operazioni: "E se…", mappa giorno × ora, riepilogo fiscale.
    Solo analisi dei risultati passati: nessun consiglio operativo. Usa i dati già caricati in Operazioni (restano sul telefono). */
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -74,38 +74,6 @@
     out.innerHTML = h;
   }
 
-  /* ---------- tu contro la regola dell'app ---------- */
-  const BS = { tf: "1h", rr: "2" }; let BC = {}, benchBusy = false;
-  function benchBuild() {
-    const el = $("#opBench"); if (!el || el.dataset.built) return; el.dataset.built = "1";
-    el.innerHTML = `<p class="muted small">Cosa avrebbe fatto la regola base dell'app (breakout di 20 barre, stop = 1 ATR) sull'oro nello stesso periodo in cui hai operato tu. Non solo i segnali "netti": <b>tutti</b> i breakout, senza scegliere.</p>
-      <div class="row gap"><div class="seg small" id="bnTf"></div><div class="seg small" id="bnRr"></div></div><div id="bnOut" style="margin-top:10px"></div>`;
-    const mk = (id, items, key) => seg($(id), items, BS[key], (v) => { BS[key] = v; benchBuild2(); benchLoad(); });
-    window.__bnMk = () => { mk("#bnTf", [{ label: "30m", value: "30m" }, { label: "1h", value: "1h" }, { label: "4h", value: "4h" }], "tf"); mk("#bnRr", [{ label: "2R", value: "2" }, { label: "3R", value: "3" }, { label: "4R", value: "4" }], "rr"); };
-    window.__bnMk();
-  }
-  const benchBuild2 = () => window.__bnMk && window.__bnMk();
-  async function benchLoad() {
-    benchBuild(); const out = $("#bnOut"); if (!out) return;
-    const L = real(POOL).filter((t) => !t.sym || /XAU|GOLD/i.test(t.sym));
-    if (L.length < 30) { out.innerHTML = '<p class="muted">Servono almeno 30 operazioni sull\'oro.</p>'; return; }
-    const t0 = Math.floor(L[0].ct / 1000) - 3600, t1 = Math.floor(L[L.length - 1].ct / 1000), key = [Math.floor(t0 / 3600), Math.floor(t1 / 3600), BS.tf, BS.rr].join("|");
-    if (!BC[key]) {
-      if (benchBusy) return; benchBusy = true; out.innerHTML = '<p class="muted">Calcolo…</p>';
-      try { const r = await fetch(`/api/benchmark?t0=${t0}&t1=${t1}&tf=${BS.tf}&rr=${BS.rr}`, { cache: "no-store" }), j = await r.json(); if (!r.ok) throw new Error(j.error || "errore"); BC[key] = j; }
-      catch (e) { out.innerHTML = `<p class="muted">Non riesco a calcolare adesso (${e.message}).</p>`; benchBusy = false; return; }
-      benchBusy = false;
-    }
-    const b = BC[key], my = summary(L, 0), days = new Set(L.map((t) => Math.floor(t.ct / D))).size;
-    const lots = L.filter((t) => t.vol > 0), lot = lots.length ? lots.reduce((a, t) => a + t.vol, 0) / lots.length : null;
-    const usd = lot && b.avg_risk ? b.cases.reduce((a, c) => a + c.r * c.risk * 100 * lot, 0) : null; // 1 lotto = 100 once
-    const partial = b.first && t0 < b.first;
-    out.innerHTML = `<div class="statrow">${box("Segnali della regola", b.n)}${box("Target presi", b.n ? pc(b.win / b.n) : "–", "g")}${box("Stop presi", b.n ? pc(b.stop / b.n) : "–", "r")}${box("Totale in R", (b.total_r >= 0 ? "+" : "") + num(b.total_r, 1) + " R", cls(b.total_r))}${box("R medio per segnale", b.n ? (b.total_r / b.n >= 0 ? "+" : "") + num(b.total_r / b.n, 2) : "–")}${usd != null ? box("Al tuo lotto medio (" + num(lot, 3) + ")", "circa " + sg(usd) + " $", cls(usd)) : ""}</div>
-      <div class="statrow" style="margin-top:6px">${box("Le tue operazioni", my.n)}${box("Vinte", pc(my.win))}${box("Tuo netto", sg(my.net), cls(my.net))}${box("Per giorno operativo", num(my.n / days, 1) + " op.")}</div>
-      <p class="small">${b.n ? `Sullo stesso periodo la regola base ha dato <b>${b.n}</b> segnali (${num(b.n / days, 1)} per giorno operativo) contro le tue <b>${my.n}</b> operazioni${usd != null ? `: a parità di lotto circa <b class="${cls(usd)}">${sg(usd)} $</b> contro il tuo <b class="${cls(my.net)}">${sg(my.net)}</b>` : ""}.` : "Nel periodo non ci sono segnali con questa impostazione."}</p>
-      <p class="muted small">Come leggerlo: la regola ha uno stop definito e un target (${b.rr}R); tu operi con un metodo diverso e senza stop registrato, quindi il confronto è indicativo. Dati del future dell'oro (differiscono dal tuo broker), costi e swap ignorati, importo in dollari ad ordine di grandezza. ${partial ? "I dati di questo time frame non coprono tutto il tuo periodo: il confronto è parziale. " : ""}Non dice cosa fare: dice quanto una regola semplice, senza scelte, avrebbe reso nello stesso tempo.</p>`;
-  }
-
   /* ---------- mappa giorno × ora ---------- */
   function heat() {
     const el = $("#opHeat"); if (!el) return;
@@ -150,6 +118,6 @@
   }
 
   window.addEventListener("resize", () => { try { heat(); } catch (e) { /* senza: resta com'è */ } });
-  window.opExtras = function (pool) { POOL = pool; try { whatIf(); heat(); tax(); benchLoad(); } catch (e) { console.error("analisi.js", e); } };
+  window.opExtras = function (pool) { POOL = pool; try { whatIf(); heat(); tax(); } catch (e) { console.error("analisi.js", e); } };
   if (window.OP && OP.all().length) setTimeout(() => window.opExtras(OP.all()), 0); // trades.js ha già disegnato prima che questo file fosse pronto
 })();

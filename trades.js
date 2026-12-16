@@ -606,7 +606,6 @@
       const csv = "Orario;Posizione;Simbolo;Tipo;Volume;Prezzo;S / L;T / P;Orario;Prezzo;Commissione;Swap;Profitto;Origine\n" + T.map((t) => [f2(t.ot), String(t.id).split("#").pop(), t.sym, t.kind === "adj" ? "swap" : t.dir, t.vol, t.op, 0, 0, f2(t.ct), t.cp, t.comm, t.swap, t.profit, t.src || ""].join(";")).join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "mie-operazioni.csv"; a.click();
     };
-    new MutationObserver(() => { if (document.body.dataset.tab === "op") setTimeout(render, 160); }).observe(document.body, { attributes: true, attributeFilter: ["data-tab"] });
     window.addEventListener("resize", () => setTimeout(render, 50));
     render();
   }

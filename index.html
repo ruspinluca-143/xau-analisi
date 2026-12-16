@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0a10">
-<title>XAU – analisi</title>
+<title>XAU – operazioni</title>
 <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -14,158 +14,15 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-tab="oggi">
+<body data-tab="op">
 <div class="glow"></div>
-<div class="loadbar" id="loadbar"><i></i></div>
-<div class="loadlbl" id="loadlbl"></div>
 <header class="top">
-  <label class="search">
-    <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-    <input id="symbol" value="XAUUSD" placeholder="Cerca strumento" spellcheck="false" autocomplete="off">
-  </label>
+  <h1 class="apptitle">Operazioni</h1>
   <button id="manualBtn" class="round" title="Manuale d'uso" aria-label="Manuale d'uso" style="font-weight:800">?</button>
-  <button id="refresh" class="round" title="Aggiorna ora" aria-label="Aggiorna ora"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
 </header>
 
 <main>
-  <section class="hero" id="hero">
-    <div class="hero-label" id="hName">Oro (XAUUSD)</div>
-    <div class="hero-price" id="hPrice">–</div>
-    <div class="hero-sub"><span id="hChange" class="delta">–</span><span id="hUpd" class="muted"></span></div>
-    <div class="mood" id="mood" hidden></div>
-    <div class="mood" id="daybrief" hidden></div>
-    <label class="spot" title="I dati possono differire di qualche dollaro dal tuo grafico: scrivi qui il prezzo che vedi su MT5 e sposto i livelli."><span>Prezzo su MT5</span><input id="spot" inputmode="decimal" placeholder="es. 3867" autocomplete="off"></label>
-    <div class="actions">
-      <button class="act" data-open="grafico"><span class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg></span>Grafico</button>
-      <button class="act" data-open="tm"><span class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg></span>Time Machine</button>
-      <button class="act" data-open="avvisi"><span class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg></span>Avvisi</button>
-      <button class="act" data-oppopen="1"><span class="circ"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.4L19.5 10l-5.6 1.7L12 17l-1.9-5.3L4.5 10l5.6-1.6z"/><path d="M18 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg></span>Opportunità</button>
-    </div>
-    <div class="hero-read" id="hRead">Carico i dati…</div>
-  </section>
-
-  <section class="controls">
-    <div class="ctl"><span class="ctl-label">Time frame</span><div class="seg" id="tfSeg"></div></div>
-    <div class="ctl"><span class="ctl-label">Setup</span><div class="seg" id="setupSeg"></div></div>
-    <div class="ctl"><span class="ctl-label">Target</span><div class="seg" id="rrSeg"></div></div>
-    <button class="btn opp-btn" data-oppopen="1">✦ Opportunità: dove c'è un vantaggio adesso</button>
-    <div class="params" hidden>
-        <label>Barre del breakout<input id="pN" type="number" value="20" min="5" max="100"></label>
-        <label>Stop in ATR<input id="pAm" type="number" value="1" step="0.25" min="0.25"></label>
-        <label>Durata (barre)<input id="pHold" type="number" placeholder="auto" min="2"></label>
-        <label>Range apertura (min)<input id="pOr" type="number" value="15" step="5" min="5"></label>
-        <label>Simulazioni<input id="pRep" type="number" value="10000" step="1000" min="1000" max="20000"></label>
-      </div>
-  </section>
-
-  <div id="msg" class="notice" hidden></div>
-
-  <div class="pager" id="pager">
-  <!-- OGGI -->
-  <section class="tab on" id="tab-oggi">
-    <div class="grid2">
-      <div class="card" id="dirBuy"></div>
-      <div class="card" id="dirSell"></div>
-    </div>
-    <div class="card"><h3>Cosa dice l'analisi</h3><div id="explain" class="explain muted">–</div></div>
-    <div class="card"><h3>Tutti i time frame</h3><div id="mtfBox" class="rows"></div><p class="muted small" id="mtfRead"></p></div>
-    <div class="card" id="claudeCard"><h3>Chiedi a Claude</h3>
-      <div id="claudeOff" class="muted small" hidden>La chat con Claude è spenta: serve una chiave API. Imposta la variabile <code>ANTHROPIC_API_KEY</code> e riavvia l'app. L'analisi qui sopra funziona senza.</div>
-      <div id="claudeOn" hidden>
-        <div class="askrow"><input id="askQ" placeholder="Es. Perché il buy è sfavorevole?"><button id="askBtn" class="btn primary">Chiedi</button></div>
-        <div id="askA" class="explain"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- GRAFICO -->
-  <section class="tab" id="tab-grafico">
-    <div class="card">
-      <div class="row between segbar"><h3 id="chartTitle">Grafico</h3><div class="row gap"><div class="seg small" id="axisSeg1"></div><div class="seg small" id="dirSeg1"></div></div></div>
-      <canvas id="cvCandles" class="cv tall"></canvas>
-      <div class="row gap small chartopts" id="chartOpts"><label class="chk"><input type="checkbox" id="optTrades"> Le mie operazioni</label><label class="chk"><input type="checkbox" id="optLevels"> Livelli chiave</label></div>
-      <p class="muted small">Candele chiuse del time frame scelto, medie a 20 (blu) e 50 barre (viola). Le linee mostrano ingresso, stop e target del setup per la direzione scelta. Zoom: rotellina del mouse o pizzico con due dita; trascina per spostarti; doppio tocco o ⟲ per ripristinare; + e − per ingrandire o rimpicciolire.</p>
-    </div>
-  </section>
-
-  <!-- TIME MACHINE -->
-  <section class="tab" id="tab-tm">
-    <div class="card">
-      <div class="row between segbar"><h3>Time Machine</h3><div class="row gap"><div class="seg small" id="axisSeg2"></div><div class="seg small" id="dirSeg2"></div></div></div>
-      <div id="tmStats" class="statrow"></div>
-      <h4>Le 10.000 ripetizioni da adesso</h4>
-      <canvas id="cvFan" class="cv small"></canvas>
-      <div class="explain small" id="tmFanNote"></div>
-    </div>
-    <div class="card">
-      <h4>Tutte le casistiche passate della stessa regola</h4>
-      <div id="casesStats" class="statrow"></div>
-      <canvas id="cvCases" class="cv small"></canvas>
-      <div id="caseGrid" class="casegrid"></div>
-      <div class="explain small" id="caseDesc"></div>
-      <p class="muted small" id="caseNote">Tocca un quadratino per evidenziare una operazione. Anche questo grafico si può ingrandire e spostare.</p>
-    </div>
-  </section>
-
-  <!-- AVVISI -->
-  <section class="tab" id="tab-avvisi">
-    <div class="card">
-      <h3>Avvisi</h3>
-      <p class="muted small">Quando c'è un segnale nuovo, l'app suona e ti manda una notifica del browser. Funziona solo finché questa pagina resta aperta. Nessun ordine viene mai inviato: decidi e operi tu.</p>
-      <div class="alertgrid">
-        <div><div class="ctl-label">Time frame da controllare</div><div id="alTf" class="chips"></div></div>
-        <div><div class="ctl-label">Tipo di segnale</div><div id="alSetup" class="chips"></div></div>
-        <div><div class="ctl-label">Quando avvisarmi</div><div class="chips"><label class="chip"><input type="radio" name="alStance" value="fav" checked><span>Solo segnali favorevoli</span></label><label class="chip"><input type="radio" name="alStance" value="all"><span>Anche senza vantaggio dimostrato</span></label></div></div>
-      </div>
-      <div class="row gap"><button id="alToggle" class="btn primary">Attiva avvisi</button><button id="alTest" class="btn">Prova suono</button><span id="alStatus" class="muted small"></span></div>
-      <p class="muted small" id="alDiag">Apri questa schermata o attiva gli avvisi per controllare adesso.</p>
-      <div id="alList" class="siglist"></div>
-      <div id="ntfyBox" class="ntfybox"></div>
-    </div>
-    <div class="card" id="calCard">
-      <h3>Notizie importanti in arrivo</h3>
-      <p class="muted small">Solo gli eventi "rossi" (impatto alto) che fanno muovere i mercati: tassi, inflazione, lavoro USA, discorsi delle banche centrali. Orari in ora italiana. Attorno a questi eventi l'oro può muoversi molto e in fretta: valuta di non operare nei minuti prima e dopo. Gli eventi in dollari (USD) sono quelli che contano di più per l'oro. <b>Tocca un evento</b> per vedere cosa può succedere all'oro nei vari scenari.</p>
-      <div id="calList"></div>
-      <p class="muted small" id="calUpd"></p>
-    </div>
-    <div class="card" id="pmCard">
-      <h3>Cosa scommette il mercato sui tassi</h3>
-      <p class="muted small">Probabilità che il mercato di previsione Polymarket assegna alle prossime decisioni della Fed. Sono scommesse con soldi veri: un termometro delle aspettative, non una previsione nostra e non una certezza. I tassi contano molto per l'oro: tassi più alti di solito lo penalizzano, tagli lo aiutano.</p>
-      <div id="pmList"></div>
-      <p class="muted small" id="pmUpd"></p>
-    </div>
-    <div class="card" id="scanCard" hidden>
-      <h3>Scanner titoli e cripto</h3>
-      <p class="muted small">SPENTO dal 03/12/2026: le chiamate arrivano solo sull'oro, niente titoli, azioni e cripto. Questo riquadro resta nascosto.</p>
-      <div id="scanList"></div>
-      <p class="muted small" id="scanUpd"></p>
-    </div>
-    <div class="card" id="autoCard">
-      <h3>Segnali automatici (anche con l'app chiusa)</h3>
-      <p class="muted small"><b>Tutti</b> i segnali favorevoli che il server ha trovato da solo, ogni minuto, anche con l'app chiusa e anche quelli che non hai visto: è l'elenco completo e uguale per tutti i tuoi dispositivi. Per ognuno vedi com'è andata (target, stop o ancora aperto).</p>
-      <div class="autofilter" id="autoFilter"></div>
-      <div id="autoStats" class="statrow"></div>
-      <div id="autoWhere"></div>
-      <canvas id="cvAuto" class="cv short"></canvas>
-      <div id="autoStance" class="statrow"></div>
-      <div id="autoTable" class="tablewrap"></div>
-      <p class="muted small" id="autoNote">Prezzi dei dati (possono differire di qualche dollaro dal tuo grafico). R = multipli del rischio (+2 = guadagno pari a 2 volte il rischio, -1 = stop). Si aggiorna ogni pochi minuti.</p>
-      <div class="row gap" style="margin-top:8px"><button class="btn" id="resetFav">Azzera da adesso</button><button class="btn" id="resetFavUndo" hidden>Ripristina tutto</button></div><p class="muted small" id="resetNote"></p>
-    </div>
-    <div class="card">
-      <h3>Report dei segnali favorevoli</h3>
-      <div id="jStats" class="statrow"></div>
-      <canvas id="cvEq" class="cv short"></canvas>
-      <div id="jStance" class="statrow"></div>
-      <div id="jTable" class="tablewrap"></div>
-      <p class="muted small"><b>Solo quelli che hai visto tu</b> con l'app aperta su questo telefono: ogni segnale che l'app ti ha mostrato viene salvato qui e seguito fino a target, stop o fine finestra. È il tuo diario personale; i "Segnali automatici" qui sopra sono invece l'elenco completo del server. R = multipli del rischio (+2 = guadagno pari a 2 volte il rischio, -1 = stop).</p>
-    </div>
-    <div class="card" id="ctxCard"><h3>Quadro di mercato</h3><div id="ctxBody"></div></div>
-    <div class="card" id="sesCard"><h3>Sessioni dell'oro</h3><div id="sesBody"></div></div>
-    <div class="card" id="fedCard"><h3>Come ha reagito l'oro alla Fed</h3><div id="fedBody"></div></div>
-  </section>
-
-  <section class="tab" id="tab-op">
+  <section class="tab on" id="tab-op">
     <div class="card">
       <h3>Le mie operazioni (MetaTrader 5)</h3>
       <p class="muted small">Carica il rapporto di MT5 (Cronologia → tasto destro → Rapporto → HTML o CSV) ogni settimana o mese: le operazioni già caricate non si duplicano. Periodi dal 9 all'8 del mese dopo. <b>I dati restano solo su questo telefono</b>: non vanno mai sul sito.</p>
@@ -222,53 +79,31 @@
         <div class="row gap"><button class="btn" id="opDelRange" type="button">Cancella queste operazioni</button></div>
         <p class="small" id="opDelMsg" aria-live="polite" style="font-weight:700;margin-top:8px"></p>
         <div class="ctl-label" style="margin-top:12px">Copia di sicurezza</div>
-        <p class="muted small">I tuoi dati stanno solo su questo telefono. Salva ogni tanto un file di copia (operazioni, depositi e prelievi, diario, archivio dei segnali, impostazioni) e tienilo fuori dal telefono. Il ripristino <b>unisce</b> i dati: non cancella e non sovrascrive quelli già presenti.</p>
+        <p class="muted small">I tuoi dati stanno solo su questo telefono. Salva ogni tanto un file di copia (operazioni, depositi e prelievi, impostazioni) e tienilo fuori dal telefono. Il ripristino <b>unisce</b> i dati: non cancella e non sovrascrive quelli già presenti.</p>
         <div class="row gap"><button class="btn" id="bkSave" type="button">Salva copia di sicurezza</button><label class="btn" for="bkFile" style="cursor:pointer">Ripristina da copia</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
         <p class="small" id="bkNote"></p></div>
       <div class="card" id="opWhatIfCard"><h3>E se… (cosa sarebbe cambiato)</h3><div id="opWhatIf"></div></div>
-      <div class="card" id="opBenchCard"><h3>Tu contro la regola dell'app</h3><div id="opBench"></div></div>
       <div class="card" id="opHeatCard"><h3>Mappa giorno × ora</h3><div id="opHeat"></div></div>
       <div class="card" id="opTaxCard"><h3>Riepilogo fiscale</h3><div id="opTax"></div></div>
     </div>
   </section>
 
-  </div>
-
-  <footer class="foot muted small">Solo analisi: nessun broker, nessun ordine. Dati gratuiti e non ufficiali, con possibile ritardo. Non è consulenza finanziaria.</footer>
+  <footer class="foot muted small">Solo analisi delle tue operazioni: nessun broker, nessun ordine. I dati restano su questo telefono. Non è consulenza finanziaria.</footer>
 </main>
 
-<nav class="bottom" id="tabs" aria-label="Schermate dell'app">
-  <button data-tab="oggi" class="on"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Oggi</button>
-  <button data-tab="grafico"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5M4 19h16"/><path d="M8 15l3-4 3 2 4-6"/></svg>Grafico</button>
-  <button data-tab="tm"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>Time Machine</button>
-  <button data-tab="avvisi"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 1 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg>Avvisi</button>
-  <button data-tab="op"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Operazioni</button>
-</nav>
 <div class="sheet" id="manSheet" hidden role="dialog" aria-modal="true" aria-label="Manuale d'uso">
   <div class="sheet-card" style="max-height:90vh;overflow:auto">
     <div class="sheet-head"><h3>Manuale d'uso</h3><button class="round" id="manClose" title="Chiudi" aria-label="Chiudi il manuale">✕</button></div>
-    <input id="manSearch" type="search" placeholder="Cerca nel manuale (es. notifiche, filtri, tasse)" aria-label="Cerca nel manuale" autocomplete="off">
+    <input id="manSearch" type="search" placeholder="Cerca nel manuale (es. periodi, tasse, copia)" aria-label="Cerca nel manuale" autocomplete="off">
     <div id="manBody" class="man"></div>
-  </div>
-</div>
-<div class="sheet" id="oppSheet" hidden>
-  <div class="sheet-card">
-    <div class="sheet-head"><h3>Opportunità</h3><button class="round" id="oppClose" title="Chiudi">✕</button></div>
-    <p class="muted small" id="oppSub"></p>
-    <div class="oppbar"><i id="oppProg"></i></div>
-    <div id="oppBody"></div>
   </div>
 </div>
 <script src="app.js"></script>
 <script src="trades.js"></script>
 <script src="collapse.js"></script>
 <script src="info.js"></script>
-<script src="calendar.js"></script>
-<script src="segnali.js"></script>
-<script src="suggest.js"></script>
 <script src="guida.js"></script>
 <script src="backup.js"></script>
 <script src="analisi.js"></script>
-<script src="mercato.js"></script>
 </body>
 </html>

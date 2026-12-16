@@ -1,10 +1,10 @@
-/* Copia di sicurezza dei dati che stanno solo sul telefono (operazioni, depositi e prelievi, diario, archivio dei segnali, impostazioni).
+/* Copia di sicurezza dei dati che stanno solo sul telefono (operazioni, depositi e prelievi, impostazioni).
    "Salva copia" scarica un file; "Ripristina da copia" lo rilegge UNENDO i dati (non cancella e non sovrascrive quelli già presenti). */
 (function () {
   const $ = (s) => document.querySelector(s);
-  const ARR = ["xau_trades_v1", "xau_movimenti_v1", "xau_journal"];       // elenchi di elementi con "id"
-  const OBJ = ["xau_archive_v1"];                                          // oggetti indicizzati per "id"
-  const SET = ["xau_lotto", "xau_reset_fav", "xau_whatif", "xau_chart_opts", "xau_alerts", "xau_collapsed_v2", "xau_pin"];  // impostazioni: si ripristinano solo se mancano
+  const ARR = ["xau_trades_v1", "xau_movimenti_v1"];                      // elenchi di elementi con "id"
+  const OBJ = [];                                                          // oggetti indicizzati per "id" (nessuno dal 16/12/2026: tolto l'archivio dei segnali)
+  const SET = ["xau_lotto", "xau_whatif", "xau_collapsed_v2"];             // impostazioni: si ripristinano solo se mancano
   const KEYS = ARR.concat(OBJ, SET);
   const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const note = (t, bad) => { const n = $("#bkNote"); if (n) { n.textContent = t; n.className = "small" + (bad ? " r" : ""); } };
