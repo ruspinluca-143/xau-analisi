@@ -1,7 +1,7 @@
 {
   "name": "XAU analisi",
   "short_name": "XAU",
-  "description": "Analisi dell'oro (XAUUSD) con Time Machine e avvisi. Solo analisi, nessun broker.",
+  "description": "Le mie operazioni su MetaTrader 5: statistiche e grafici. Funziona anche senza rete. Solo analisi, nessun broker.",
   "lang": "it",
   "start_url": "/",
   "scope": "/",

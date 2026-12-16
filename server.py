@@ -352,7 +352,7 @@ def _tick_worker():
     try:
         import notify as N
         try:
-            cal = api_calendar({}).get("events")
+            cal = api_calendar({}).get("events") if N.NEWS_ON else None  # il calendario serve solo per le notizie rosse (spente dal 16/12/2026)
         except Exception:  # noqa: BLE001  (senza calendario si fanno comunque i segnali)
             cal = None
         with contextlib.redirect_stdout(buf):

@@ -401,6 +401,11 @@ def main():
 
 REM_FILE = os.path.join(os.path.dirname(LOG_FILE) or ".", "reminders.json")
 REM_CUR = [c.strip().upper() for c in os.environ.get("CAL_CUR", "USD,EUR,GBP").split(",") if c.strip()]  # valute per cui avvisare prima di una notizia rossa ("ALL" = tutte)
+# Dal 16/12/2026 l'app web ha solo Operazioni e statistiche (scelta di Luca): il server non cerca più segnali, non manda avvisi,
+# esiti né riepilogo serale e non avvisa più delle notizie rosse. Resta solo il promemoria delle 7:00 ("carica l'email di Vantage").
+# Per riaccendere: SIGNALS_ON = True (segnali, esiti, riepilogo serale) e/o NEWS_ON = True (notizie rosse 30 minuti prima).
+SIGNALS_ON = False
+NEWS_ON = False
 
 
 def _load_rem():
@@ -568,7 +573,7 @@ def reminders(events, now_u, now_ts, can_send):
             except Exception as exc:  # noqa: BLE001
                 print("  promemoria non inviato: %s" % exc)
     groups = {}
-    for e in events or []:
+    for e in (events or []) if NEWS_ON else []:  # notizie rosse spente dal 16/12/2026 (NEWS_ON)
         dt = e["ts"] - now_ts
         if 0 < dt <= 1800 and (not REM_CUR or "ALL" in REM_CUR or e.get("country", "").upper() in REM_CUR):
             groups.setdefault(e["ts"], []).append(e)
@@ -617,6 +622,9 @@ def run(topic=None, calendar=None):
         reminders(calendar, now_u, now_ts, can_send)
     except Exception as exc:  # noqa: BLE001
         print("Promemoria non riusciti: %s" % exc)
+    if not SIGNALS_ON:  # nessun segnale, esito o riepilogo (SIGNALS_ON): niente dati da scaricare, niente registro da scrivere
+        print("Segnali spenti: solo il promemoria delle 7:00.")
+        return 0
     try:
         bars, _ = E.get_bars(ys, "5m", now_ts)
     except Exception as exc:  # noqa: BLE001

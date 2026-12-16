@@ -4,6 +4,8 @@ Questo manuale spiega come si usa l'app. Si aggiorna a ogni modifica: la sezione
 
 ## Novità (ultime modifiche)
 
+- **16/12/2026** — **L'app funziona anche senza rete** (come Finanze). Apri il sito una volta con la rete: l'app si salva sul telefono e da quel momento si apre subito anche senza connessione (in aereo, senza campo, con il sito addormentato). Le operazioni stanno già sul telefono, quindi statistiche, grafici e manuale si vedono lo stesso. Con la rete l'app si aggiorna da sola in sottofondo: la versione nuova si vede alla riapertura successiva.
+- **16/12/2026** — **Telegram: spenti i messaggi dei segnali.** Il server non cerca più segnali e non manda più avvisi, esiti, riepilogo serale né **notizie rosse**. Resta **solo il promemoria delle 7:00** ("Buongiorno - carica l'email di Vantage"), che serve per tenere aggiornate le Operazioni. Non serve fare nulla sul telefono.
 - **16/12/2026** — **L'app ha solo Operazioni e statistiche.** Tolta tutta la parte dei segnali: non ci sono più le schermate **Oggi, Grafico, Time Machine e Avvisi**, il prezzo dell'oro, la ricerca di uno strumento, le "Opportunità", il calendario delle notizie, i segnali automatici e il diario dei segnali. È sparito anche il riquadro "Tu contro la regola dell'app" (confrontava le tue operazioni con la regola dei segnali). Resta tutto il resto di Operazioni: caricamento dei rapporti di MT5, periodi dal 9 all'8, statistiche, grafici, prospettive, depositi e prelievi, lotto, "E se…", mappa giorno × ora, riepilogo fiscale, cancellazione per date e copia di sicurezza. I tuoi dati non sono toccati. I vecchi dati dei segnali che avevi nel browser (diario, archivio) restano lì ma non si vedono più e non finiscono più nella copia di sicurezza.
 - **10/12/2026** — **Operazioni: i periodi nascono da soli e si vede solo quello in corso.** I periodi vanno **dal 9 all'8 del mese dopo** (per esempio **9 dic – 8 gen 2027**). L'app legge il calendario: il periodo in corso c'è sempre, anche se non hai ancora operazioni, e il 9 di ogni mese ne parte uno nuovo senza che tu faccia nulla; i mesi senza operazioni compaiono lo stesso (a zero), così non ci sono buchi. Quando apri Operazioni vedi **solo il periodo in corso**: per guardare un mese passato lo scegli dal menu, e **Tutto lo storico** è l'ultima voce del menu. Il confronto tra periodi mostra gli ultimi 6, con il pulsante **Mostra tutti i periodi**.
 - **03/12/2026** — **Operazioni: cancella un intervallo di date.** In "Ultime operazioni" scegli **Dal** e **Al** (estremi compresi): l'app dice quante operazioni ci sono nell'intervallo, chiede conferma e, dopo, scrive **quante righe ha cancellato** e quante operazioni restano. Non tocca depositi e prelievi.
@@ -21,6 +23,11 @@ Questo manuale spiega come si usa l'app. Si aggiorna a ogni modifica: la sezione
 ### Aprire e installare
 - L'indirizzo è https://xau-analisi.onrender.com. Aprilo dal telefono e usa "Aggiungi a schermata Home" del browser: diventa un'icona come un'app.
 - C'è una sola schermata, **Operazioni**. Il pulsante **?** in alto apre questo manuale.
+
+### Senza rete
+- **Funziona anche offline.** Basta aver aperto l'app almeno una volta con la rete (meglio dopo "Aggiungi a schermata Home"): la copia resta sul telefono e si apre subito, senza aspettare il server.
+- Offline vedi tutto: periodi, statistiche, grafici, manuale, e puoi anche **incollare o caricare un rapporto di MT5** (resta sul telefono). Non serve la rete per nulla, perché i dati non vanno mai sul server.
+- Con la rete l'app controlla da sola se c'è una versione nuova e la scarica in sottofondo: la vedi alla riapertura.
 
 ### Dopo una novità
 - **Chiudi e riapri l'app due volte** per caricare la versione nuova.
@@ -83,7 +90,7 @@ A cosa serve: caricare le tue operazioni di MetaTrader 5, vedere come stai andan
 ## 4. Segnali e messaggi Telegram
 
 - **Dal 16/12/2026 l'app non mostra né gestisce più i segnali** (Oggi, Grafico, Time Machine, Avvisi, calendario delle notizie, segnali automatici).
-- Se Telegram è ancora collegato, il **server** può continuare a mandare messaggi (promemoria delle 7:00, notizie rosse, segnali sull'oro): non si gestiscono più da questa app, si fermano dal server (vedi la guida di gestione).
+- **Telegram (dal 16/12/2026):** il server non manda più segnali, esiti, riepilogo serale né notizie rosse. Resta **un solo messaggio al giorno, alle 7:00**: "Buongiorno - carica l'email di Vantage" (apri l'email di Vantage, copia il testo, in Operazioni usa Incolla testo → Importa). Per non riceverlo più basta disattivare il controllo automatico del server (guida di gestione).
 
 ## 5. Dati e privacy
 
@@ -94,6 +101,7 @@ A cosa serve: caricare le tue operazioni di MetaTrader 5, vedere come stai andan
 ## 6. Problemi comuni
 
 - **Non vedo le novità:** chiudi e riapri l'app due volte.
+- **Offline non si apre:** apri il sito una volta con la rete (serve a salvare la copia) e riprova; se hai cancellato i dati del browser, la copia va rifatta. In ogni caso le operazioni salvate si ritrovano con la copia di sicurezza.
 - **Non vedo più i segnali:** sono stati tolti il 16/12/2026 (vedi Novità).
 - **Ho perso le operazioni:** i dati stanno sul telefono; se cancelli i dati del browser spariscono. Salva ogni tanto la **copia di sicurezza** (Operazioni, in fondo) e tienila fuori dal telefono: con **Ripristina da copia** ritrovi tutto. L'app te lo ricorda se la copia manca o ha più di 14 giorni.
 
