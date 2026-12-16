@@ -12,6 +12,8 @@
   const sg = (x) => (x > 0 ? "+" : "") + num(x);
   const cls = (x) => (x > 0 ? "g" : x < 0 ? "r" : "");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const P = window.Parla, box = P.box, B = P.B; // box(etichetta, valore, colore, id): tessera di statistica che, toccata, spiega da dove viene (testi in parla.js)
+  const D = 86400000;
 
   /* ---------- lettura del file ---------- */
   function decode(buf) {
@@ -174,18 +176,18 @@
   const fdur = (m) => (m == null ? "–" : m >= 180 ? num(m / 60, 1) + " ore" : Math.round(m) + " min");
 
   /* ---------- grafici ---------- */
-  function lineChart(id, pts) {
-    const cv = document.querySelector(id); if (!cv) return; const k = setupCanvas(cv); if (!k) return; const { c, w, h } = k;
-    if (pts.length < 2) { c.fillStyle = css("--muted"); c.font = "13px sans-serif"; c.fillText("Servono almeno due operazioni.", 8, 24); return; }
-    const ml = 8, mr = 50, mt = 10, mb = 18, ys = pts.map((p) => p.v).concat([0]), span = Math.max(...ys) - Math.min(...ys) || 1;
+  function lineChart(id, pts, opts) { // opts: { noZero: true } = l'asse non include lo zero (per i saldi); { label } = parola davanti al valore
+    const cv = document.querySelector(id); if (!cv) return; const k = setupCanvas(cv); if (!k) return; const { c, w, h } = k, o = opts || {};
+    if (pts.length < 2) { c.fillStyle = css("--muted"); c.font = "13px sans-serif"; c.fillText(o.noZero ? "Servono almeno due giorni con il saldo." : "Servono almeno due operazioni.", 8, 24); return; }
+    const ml = 8, mr = 50, mt = 10, mb = 18, ys = pts.map((p) => p.v).concat(o.noZero ? [] : [0]), span = Math.max(...ys) - Math.min(...ys) || 1;
     const lo = Math.min(...ys) - span * 0.08, hi = Math.max(...ys) + span * 0.08;
     const X = (i) => ml + (i / (pts.length - 1)) * (w - ml - mr), Y = (v) => mt + ((hi - v) / (hi - lo)) * (h - mt - mb);
     c.strokeStyle = css("--line"); c.fillStyle = css("--muted"); c.textAlign = "left"; c.lineWidth = 1;
     niceTicks(lo, hi, 4).forEach((t) => { c.beginPath(); c.moveTo(ml, Y(t)); c.lineTo(w - mr, Y(t)); c.stroke(); c.fillText(num(t, 0), w - mr + 5, Y(t) + 4); });
-    const last = pts[pts.length - 1].v; c.strokeStyle = last >= 0 ? css("--green") : css("--red"); c.lineWidth = 2.4; c.beginPath();
+    const last = pts[pts.length - 1].v; c.strokeStyle = (o.noZero ? last >= pts[0].v : last >= 0) ? css("--green") : css("--red"); c.lineWidth = 2.4; c.beginPath();
     pts.forEach((p, i) => (i ? c.lineTo(X(i), Y(p.v)) : c.moveTo(X(i), Y(p.v)))); c.stroke();
     c.fillStyle = css("--muted"); c.textAlign = "left"; c.fillText(pts[0].t, ml, h - 4); c.textAlign = "right"; c.fillText(pts[pts.length - 1].t, w - mr, h - 4);
-    cv._hit = (x) => { if (x > w - mr + 4) return null; const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - ml) / (w - ml - mr)) * (pts.length - 1)))), p = pts[i]; return `<b>${p.t}</b><br>Totale: <b class="${cls(p.v)}">${sg(p.v)}</b>` + (p.d ? "<br>" + p.d : ""); };
+    cv._hit = (x) => { if (x > w - mr + 4) return null; const i = Math.max(0, Math.min(pts.length - 1, Math.round(((x - ml) / (w - ml - mr)) * (pts.length - 1)))), p = pts[i]; return `<b>${p.t}</b><br>${o.label || "Totale"}: <b class="${o.noZero ? "" : cls(p.v)}">${o.noZero ? num(p.v) : sg(p.v)}</b>` + (p.d ? "<br>" + p.d : ""); };
   }
 
   /* ---------- prospettive: stime dai risultati passati (non sono previsioni) ---------- */
@@ -304,15 +306,15 @@
     const byDay = new Map(); L.forEach((t) => { const k = Math.floor(t.ct / 86400000); const o = byDay.get(k) || { net: 0, n: 0 }; o.net += t.net; o.n++; byDay.set(k, o); });
     const days = [...byDay.entries()].sort((a, b) => b[1].net - a[1].net), best = days[0], worst = days[days.length - 1];
     const pos = days.filter((d) => d[1].net > 0).length;
-    const box = (a, b, k) => `<div class="stat"><span>${a}</span><b class="${k || ""}">${b}</b></div>`;
+    P.set("X", { dd, from: ddFrom != null ? dd2(Math.floor(ddFrom / 86400000)) : "", to: ddTo != null ? dd2(Math.floor(ddTo / 86400000)) : "", bw, bl, nDays: byDay.size, pos, n: L.length, net: run, best: [dd2(best[0]), best[1].net], worst: [dd2(worst[0]), worst[1].net] });
     const sizes = [["fino a 0,02 lotti", (v) => v != null && v <= 0.02], ["0,03 – 0,04 lotti", (v) => v != null && v > 0.02 && v < 0.05], ["0,05 lotti o più", (v) => v != null && v >= 0.05]];
     el.innerHTML = '<div class="statrow">'
-      + box("Calo massimo", num(-dd, 2), dd ? "r" : "") + box("Serie vinte (max)", bw) + box("Serie perse (max)", bl)
-      + box("Giorni operativi", byDay.size) + box("Giorni in positivo", pct(pos / byDay.size)) + box("Operazioni al giorno", num(L.length / byDay.size, 1))
-      + box("Media al giorno", sg(run / byDay.size), cls(run)) + box("Giorno migliore", `${dd2(best[0])} ${sg(best[1].net)}`, "g") + box("Giorno peggiore", `${dd2(worst[0])} ${num(worst[1].net)}`, worst[1].net < 0 ? "r" : "")
+      + box("Calo massimo", num(-dd, 2), dd ? "r" : "", "x_dd") + box("Serie vinte (max)", bw, "", "x_bw") + box("Serie perse (max)", bl, "", "x_bl")
+      + box("Giorni operativi", byDay.size, "", "x_days") + box("Giorni in positivo", pct(pos / byDay.size), "", "x_pos") + box("Operazioni al giorno", num(L.length / byDay.size, 1), "", "x_opsday")
+      + box("Media al giorno", sg(run / byDay.size), cls(run), "x_avgday") + box("Giorno migliore", `${dd2(best[0])} ${sg(best[1].net)}`, "g", "x_best") + box("Giorno peggiore", `${dd2(worst[0])} ${num(worst[1].net)}`, worst[1].net < 0 ? "r" : "", "x_worst")
       + "</div>" + (dd ? `<p class="muted small">Il calo massimo è la discesa più grande dal punto più alto del conto, dal ${dd2(Math.floor(ddFrom / 86400000))} al ${dd2(Math.floor(ddTo / 86400000))}.</p>` : "")
       + "<div class=\"ctl-label\" style=\"margin-top:8px\">Per dimensione dell'operazione</div>"
-      + sizes.map(([name, f]) => { const x = stats(L.filter((t) => f(t.vol))); return x.n ? `<div class="sigrow"><div class="sr1"><b>${name}</b><span class="when ${cls(x.net)}" style="font-weight:700">${sg(x.net)}</span></div><div class="sr2"><span>Operazioni <b>${x.n}</b></span><span>Vinte <b>${pct(x.win)}</b></span><span>Media <b>${sg(x.exp)}</b></span></div></div>` : ""; }).join("");
+      + sizes.map(([name, f]) => { const x = stats(L.filter((t) => f(t.vol))); return x.n ? `<div class="sigrow" data-talk="x_size" role="button" tabindex="0"><div class="sr1"><b>${name}</b><span class="when ${cls(x.net)}" style="font-weight:700">${sg(x.net)}</span></div><div class="sr2"><span>Operazioni <b>${x.n}</b></span><span>Vinte <b>${pct(x.win)}</b></span><span>Media <b>${sg(x.exp)}</b></span></div></div>` : ""; }).join("");
   }
   const dd2 = (day) => { const d = new Date(day * 86400000); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
 
@@ -330,20 +332,21 @@
   }
   function movements() {
     const st = document.querySelector("#movStats"), ls = document.querySelector("#movList"); if (!st) return;
-    const e = capitalEst(), box = (a, b, k) => `<div class="stat"><span>${a}</span><b class="${k || ""}">${b}</b></div>`;
+    const e = capitalEst(); P.set("cap", e);
     st.innerHTML = e.has
-      ? box("Depositi", num(e.dep, 2)) + box("Prelievi", num(e.wd, 2), e.wd ? "r" : "") + box("Risultato delle operazioni", sg(e.net), cls(e.net)) + box("Capitale stimato oggi", num(e.cap, 2), e.cap >= 0 ? "g" : "r")
+      ? box("Depositi", num(e.dep, 2), "", "m_dep") + box("Prelievi", num(e.wd, 2), e.wd ? "r" : "", "m_wd") + box("Risultato delle operazioni", sg(e.net), cls(e.net), "m_res") + box("Capitale stimato oggi", num(e.cap, 2), e.cap >= 0 ? "g" : "r", "m_cap")
       : '<p class="muted small">Segna qui i soldi che metti sul conto (deposito) e quelli che tiri fuori (prelievo): il capitale si calcola da solo e lo usano il consiglio sul lotto e le prospettive. Il credito o bonus del broker non è capitale: non segnarlo.</p>';
-    ls.innerHTML = [...MOV].sort((a, b) => b.ts - a.ts).map((m) => `<div class="sigrow"><div class="sr1"><b>${m.t === "w" ? "Prelievo" : "Deposito"}</b><span>${dmy(m.ts)}</span><span class="when ${m.t === "w" ? "r" : "g"}" style="font-weight:700">${m.t === "w" ? "−" : "+"}${num(m.amt, 2)}</span><button class="btn" data-del="${m.id}" style="margin-left:8px;height:30px;padding:0 10px;font-size:12px">Elimina</button></div></div>`).join("");
-    ls.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { if (confirm("Elimino questo movimento?")) { MOV = MOV.filter((m) => m.id !== b.dataset.del); saveMov(); render(); } }));
+    ls.innerHTML = [...MOV].sort((a, b) => b.ts - a.ts).map((m) => `<div class="sigrow" data-talk="mov:${esc(m.id)}" role="button" tabindex="0"><div class="sr1"><b>${m.t === "w" ? "Prelievo" : "Deposito"}</b><span>${dmy(m.ts)}</span><span class="when ${m.t === "w" ? "r" : "g"}" style="font-weight:700">${m.t === "w" ? "−" : "+"}${num(m.amt, 2)}</span><button class="btn" data-del="${esc(m.id)}" style="margin-left:8px;height:30px;padding:0 10px;font-size:12px">Elimina</button></div></div>`).join("");
+    ls.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { if (confirm("Elimino questo movimento?")) { MOV = MOV.filter((m) => m.id !== b.dataset.del); saveMov(); movMsg("Movimento eliminato. Il capitale stimato è stato ricalcolato."); render(); } }));
   }
+  const movMsg = (t, bad) => { const el = document.querySelector("#movMsg"); if (el) { el.textContent = t; el.style.color = bad ? "var(--red)" : "var(--green)"; } };
   function addMovement() {
     const t = document.querySelector("#movType").value, d = document.querySelector("#movDate").value, a = parseFloat(String(document.querySelector("#movAmt").value).replace(",", "."));
-    if (!(a > 0)) return msg("Scrivi l'importo in euro (maggiore di zero).", true);
-    if (!d) return msg("Scegli la data.", true);
+    if (!(a > 0)) return movMsg("Scrivi l'importo in euro (maggiore di zero).", true);
+    if (!d) return movMsg("Scegli la data.", true);
     MOV.push({ id: String(Date.now()) + Math.floor(Math.random() * 1000), t, ts: Date.parse(d + "T12:00:00Z"), amt: Math.round(a * 100) / 100 });
     saveMov(); document.querySelector("#movAmt").value = "";
-    msg(`${t === "w" ? "Prelievo" : "Deposito"} di ${num(a, 2)} segnato. Statistiche, capitale e consiglio sul lotto sono aggiornati.`);
+    movMsg(`${t === "w" ? "Prelievo" : "Deposito"} di ${num(a, 2)} segnato. Statistiche, capitale e consiglio sul lotto sono aggiornati.`);
     render();
   }
 
@@ -386,7 +389,8 @@
     const bind = lotTr < lotDD ? "la perdita di una singola operazione (non più del 5% del capitale)" : "il calo massimo che accetti nel periodo";
     const set = [...new Set([...base, rec, Math.round(typ * 100) / 100].map((v) => Math.round(v * 100) / 100))].sort((a, b) => a - b);
     const tk = typ / 0.01, ddT = dd1 * tk, wT = w1 * tk;
-    el.innerHTML = `<div class="stat" style="margin-bottom:10px"><span>Lotto consigliato</span><b class="g">${lf(rec)}</b></div>`
+    P.set("lot", { cap, ddPct, rec, bind });
+    el.innerHTML = `<div class="statrow">${box("Lotto consigliato", lf(rec), "g", "lot_rec")}</div>`
       + `<p class="small">Con <b>${num(cap, 0)}</b> di capitale (${capSrc}), accettando un calo massimo del <b>${pct(ddPct)}</b> (${num(ddPct * cap, 0)}) e una perdita su singola operazione non oltre il <b>5%</b> (${num(0.05 * cap, 0)}), in base a come hai operato finora il lotto massimo coerente è <b>${lf(rec)}</b>. A pesare di più è ${bind}.</p>`
       + `<p class="small">Tu usi di solito <b>${lf(typ)}</b> (metà delle operazioni fino a ${lf(typ)}, il 90% fino a ${lf(high)}): con quel lotto il calo massimo atteso in un periodo (95% dei casi) è <b>${num(ddT, 0)}</b> (${pct(ddT / cap)}), e un'operazione andata male come la peggiore vista varrebbe <b>${num(wT, 0)}</b> (${pct(wT / cap)} del capitale).</p>`
       + rows(set)
@@ -419,7 +423,6 @@
     const prov = L.filter((t) => t.src === "video").length, real = L.length - prov;
     const payoff = S.avgW && S.avgL ? S.avgW / -S.avgL : null;
     const byNet = [...L].sort((a, b) => b.net - a.net), top3 = byNet.slice(0, 3).reduce(add, 0), noTop = S.net - top3;
-    const box = (a, b, k) => `<div class="stat"><span>${a}</span><b class="${k || ""}">${b}</b></div>`;
     // periodi: lotto medio, perdita media, calo massimo
     const starts = [...new Set(pool.map((t) => periodStart(t.ct)))].sort((a, b) => a - b);
     const per = starts.map((st) => { const l = L.filter((t) => periodStart(t.ct) === st), x = stats(pool.filter((t) => periodStart(t.ct) === st)); const lots = l.filter((t) => t.vol > 0); return { st, n: l.length, net: x.net, lot: lots.length ? lots.reduce((a, t) => a + t.vol, 0) / lots.length : null, avgL: x.avgL, dd: maxDD(l), prov: l.filter((t) => t.src === "video").length }; });
@@ -449,22 +452,182 @@
     if (!L.some((t) => t.comm)) lim.push("le commissioni non risultano nei dati (zero)");
     lim.push("lo stop loss non è nei dati caricati, quindi l'R per operazione non si può calcolare");
     if (prov) lim.push("sulle righe da video l'orario di apertura non è vero: durate e ore di apertura non sono affidabili");
-    el.innerHTML = '<div class="statrow">'
-      + box("Operazioni analizzate", L.length) + box("Dati veri / provvisori", real + " / " + prov) + box("Netto totale", sg(S.net), cls(S.net))
-      + box("Payoff", payoff == null ? "–" : num(payoff)) + box("Profit factor", S.pf == null ? "–" : S.pf === Infinity ? "∞" : num(S.pf)) + box("Senza i 3 migliori", sg(noTop), cls(noTop))
-      + box("Vinta dopo una vincita", awn ? pct(aw / awn) : "–") + box("Vinta dopo una perdita", aln ? pct(al / aln) : "–") + box("Tenute oltre 24 ore", held.length ? held.length + " (" + sg(held.reduce(add, 0)) + ")" : real ? "0" : "–")
+    el.innerHTML = '<p class="muted small" style="margin:0 0 8px">Su tutto lo storico caricato, non solo sul periodo scelto.</p><div class="statrow">'
+      + box("Operazioni analizzate", L.length, "", "a_n") + box("Dati veri / provvisori", real + " / " + prov, "", "a_real") + box("Netto totale", sg(S.net), cls(S.net), "a_net")
+      + box("Payoff", payoff == null ? "–" : num(payoff), "", "payoff") + box("Profit factor", S.pf == null ? "–" : S.pf === Infinity ? "∞" : num(S.pf), "", "pf") + box("Senza i 3 migliori", sg(noTop), cls(noTop), "notop")
+      + box("Vinta dopo una vincita", awn ? pct(aw / awn) : "–", "", "afterwin") + box("Vinta dopo una perdita", aln ? pct(al / aln) : "–", "", "afterloss") + box("Tenute oltre 24 ore", held.length ? held.length + " (" + sg(held.reduce(add, 0)) + ")" : real ? "0" : "–", "", "held")
       + "</div>"
-      + '<div class="ctl-label" style="margin-top:10px">Periodo per periodo</div>'
-      + per.slice().reverse().map((p) => `<div class="sigrow"><div class="sr1"><b>${periodLabel(p.st)}</b><span class="when ${cls(p.net)}" style="font-weight:700">${sg(p.net)}</span></div><div class="sr2"><span>Operazioni <b>${p.n}</b></span><span>Lotto medio <b>${p.lot ? num(p.lot, 3) : "–"}</b></span><span>Perdita media <b>${p.avgL ? num(p.avgL) : "–"}</b></span><span>Calo massimo <b>${num(p.dd)}</b></span>${p.prov ? `<span>Provvisorie <b>${p.prov}</b></span>` : ""}</div></div>`).join("")
+      + '<div class="ctl-label" style="margin-top:10px">Periodo per periodo (tocca una riga)</div>'
+      + per.slice().reverse().map((p) => `<div class="sigrow" data-talk="periodo:${p.st}" role="button" tabindex="0"><div class="sr1"><b>${periodLabel(p.st)}</b><span class="when ${cls(p.net)}" style="font-weight:700">${sg(p.net)}</span></div><div class="sr2"><span>Operazioni <b>${p.n}</b></span><span>Lotto medio <b>${p.lot ? num(p.lot, 3) : "–"}</b></span><span>Perdita media <b>${p.avgL ? num(p.avgL) : "–"}</b></span><span>Calo massimo <b>${num(p.dd)}</b></span>${p.prov ? `<span>Provvisorie <b>${p.prov}</b></span>` : ""}</div></div>`).join("")
       + '<div class="ctl-label" style="margin-top:10px">BUY e SHORT</div><p class="small">' + dirs.filter((x) => x.n).map((x) => `<b class="dir ${x.d}">${x.d === "buy" ? "BUY" : "SHORT"}</b> ${sg(x.net)} (${x.n} operazioni, vinte ${pct(x.win)})`).join(" · ") + "</p>"
       + '<div class="ctl-label" style="margin-top:10px">Osservazioni sulle abitudini</div>' + obs.map((o, i) => `<p class="small"><b>${i + 1}.</b> ${o}</p>`).join("")
       + `<p class="muted small"><b>Limiti di questa analisi:</b> ${lim.join("; ")}. È una lettura dei tuoi risultati passati: non dice cosa fare sulle prossime operazioni.</p>`;
   }
 
+  /* ---------- i giorni, riuniti: vale MT5 se per quel giorno c'è il rapporto, altrimenti il numero scritto nel giornale ---------- */
+  function mergedDays() {
+    const m = new Map();
+    T.forEach((t) => { if (t.kind) return; const k = Math.floor(t.ct / D), o = m.get(k) || { day: k, res: 0, n: 0, mt5: true }; o.res += t.net; o.n++; m.set(k, o); });
+    (window.GIO ? GIO.entries() : []).forEach((e) => {
+      const k = GIO.day(e); let o = m.get(k);
+      if (!o) { o = { day: k, res: e.res == null ? null : e.res, n: e.ops || 0, mt5: false }; m.set(k, o); }
+      o.disc = e.disc; o.note = e.note; o.bal = e.bal; o.date = e.id; o.gio = true;
+    });
+    return [...m.values()].sort((a, b) => a.day - b.day);
+  }
+  const isWd = (day) => { const w = new Date(day * D).getUTCDay(); return w >= 1 && w <= 5; };
+  const inPeriod = (day) => view.period === "all" || (day * D >= +view.period && day * D < nextStart(+view.period));
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+
+  /* ---------- i sette numeri in più (le formule e i testi di spiegazione sono in parla.js) ---------- */
+  function newStats(L, md) {
+    const real = L.filter((t) => !t.kind).sort((a, b) => a.ct - b.ct), N = {};
+    // 1) rendimento sul capitale
+    N.ret = null;
+    if (MOV.length && real.length) {
+      const start = view.period === "all" ? Math.floor(real[0].ct / D) * D : +view.period, end = view.period === "all" ? Infinity : nextStart(+view.period);
+      const before = T.filter((t) => t.ct < start).reduce((a, t) => a + t.net, 0);
+      let base = MOV.filter((m) => m.ts < start).reduce((a, m) => a + (m.t === "w" ? -m.amt : m.amt), 0) + before, mode = "inizio";
+      if (!(base > 0)) { base = MOV.filter((m) => m.t === "d" && m.ts < end).reduce((a, m) => a + m.amt, 0); mode = "versato"; }
+      const net = stats(L).net;
+      if (base > 0) N.ret = { v: net / base, base, mode, net };
+    }
+    // 2) regolarità dei giorni
+    const rd = md.filter((o) => o.res != null).map((o) => o.res);
+    N.reg = { k: rd.length, v: null, pos: rd.filter((x) => x > 0).length };
+    if (rd.length >= 5) { const mean = avg(rd), sd = Math.sqrt(rd.reduce((a, x) => a + (x - mean) * (x - mean), 0) / (rd.length - 1)); N.reg.mean = mean; N.reg.sd = sd; if (sd > 0) N.reg.v = mean / sd; }
+    // 3) durata: vinte contro perse
+    const dl = real.filter((t) => t.src !== "video" && t.ot < t.ct), dw = dl.filter((t) => t.net > 0), dp = dl.filter((t) => t.net < 0), mins = (a) => avg(a.map((t) => (t.ct - t.ot) / 60000));
+    N.dur = { nw: dw.length, nl: dp.length, w: null, l: null };
+    if (dw.length >= 5 && dp.length >= 5) { N.dur.w = mins(dw); N.dur.l = mins(dp); }
+    // 4) lotto dopo una perdita
+    const lv = real.filter((t) => t.vol > 0), aL = [], aW = [];
+    for (let i = 1; i < lv.length; i++) { if (lv[i - 1].net < 0) aL.push(lv[i]); else if (lv[i - 1].net > 0) aW.push(lv[i]); }
+    N.lot = { nl: aL.length, nw: aW.length, v: null };
+    if (aL.length >= 8 && aW.length >= 8) { N.lot.l = avg(aL.map((t) => t.vol)); N.lot.w = avg(aW.map((t) => t.vol)); N.lot.nl_net = avg(aL.map((t) => t.net)); N.lot.nw_net = avg(aW.map((t) => t.net)); N.lot.v = N.lot.l / N.lot.w; }
+    // 5) distanza dal massimo e giorni per recuperare l'ultimo calo
+    N.dist = null;
+    if (real.length >= 2) {
+      let run = 0, peak = 0, ddm = 0, from = 0, to = 0, pkT = real[0].ct, pkAt = 0;
+      real.forEach((t) => { run += t.net; if (run > peak) { peak = run; pkT = t.ct; } if (peak - run > ddm) { ddm = peak - run; from = pkT; to = t.ct; pkAt = peak; } });
+      let r2 = 0, recT = null; real.forEach((t) => { r2 += t.net; if (ddm > 0 && recT == null && t.ct > to && r2 >= pkAt - 1e-9) recT = t.ct; });
+      N.dist = { dist: peak - run, peak, run, dd: ddm, from: ddm ? dd2(Math.floor(from / D)) : "", to: ddm ? dd2(Math.floor(to / D)) : "", rec: ddm > 0 && recT != null ? Math.max(0, Math.round((recT - to) / D)) : null };
+    }
+    // 6) disciplina e risultato (dal giornale)
+    const dv = md.filter((o) => o.disc != null && o.res != null), hi = dv.filter((o) => o.disc >= 4), lo = dv.filter((o) => o.disc <= 3);
+    N.disc = { nHi: hi.length, nLo: lo.length, hi: null, lo: null };
+    if (hi.length >= 3 && lo.length >= 3) { N.disc.hi = avg(hi.map((o) => o.res)); N.disc.lo = avg(lo.map((o) => o.res)); }
+    // 7) presenza sul mercato
+    N.pres = null;
+    if (md.length) {
+      const brokerNow = Date.now() + 3600000;
+      const s = view.period === "all" ? md[0].day * D : +view.period, e = view.period === "all" ? md[md.length - 1].day * D : Math.min(nextStart(+view.period) - D, brokerNow);
+      const market = weekdaysBetween(s - D, e), active = md.filter((o) => isWd(o.day) && o.day * D >= s && o.day * D <= e).length;
+      if (market > 0) N.pres = { market, active: Math.min(active, market) };
+    }
+    return N;
+  }
+  function newTiles(N) {
+    const ok = (v) => v != null;
+    return box("Rendimento sul capitale", N.ret ? (N.ret.v > 0 ? "+" : "") + num(N.ret.v * 100, 1) + "%" : "–", N.ret ? cls(N.ret.v) : "", "n_ret")
+      + box("Regolarità dei giorni", ok(N.reg.v) ? num(N.reg.v) : "–", ok(N.reg.v) ? cls(N.reg.v) : "", "n_reg")
+      + box("Durata: vinte / perse", ok(N.dur.w) ? fdur(N.dur.w) + " / " + fdur(N.dur.l) : "–", ok(N.dur.w) && N.dur.l > N.dur.w * 1.5 ? "r" : "", "n_dur")
+      + box("Lotto dopo una perdita", ok(N.lot.v) ? "×" + num(N.lot.v) : "–", ok(N.lot.v) && N.lot.v > 1.3 ? "r" : "", "n_lot")
+      + box("Sotto il massimo di", N.dist ? (N.dist.dist > 0.005 ? num(-N.dist.dist) : "al massimo") : "–", N.dist ? (N.dist.dist > 0.005 ? "r" : "g") : "", "n_dist")
+      + box("Disciplina e risultato", ok(N.disc.hi) ? sg(N.disc.hi) + " / " + sg(N.disc.lo) : "–", "", "n_disc")
+      + box("Presenza sul mercato", N.pres ? pct(N.pres.active / N.pres.market) : "–", "", "n_pres");
+  }
+
+  /* ---------- grafici nuovi ---------- */
+  function distChart(id, vals) {
+    const cv = document.querySelector(id); if (!cv) return; const k = setupCanvas(cv); if (!k) return; const { c, w, h } = k;
+    if (vals.length < 5) { c.fillStyle = css("--muted"); c.font = "13px sans-serif"; c.fillText("Servono almeno 5 operazioni.", 8, 24); return; }
+    const B = 20, lo = Math.min(...vals), hi = Math.max(...vals), bw0 = (hi - lo) / B || 1, cnt = new Array(B).fill(0), sum = new Array(B).fill(0);
+    vals.forEach((v) => { const i = Math.min(B - 1, Math.floor((v - lo) / bw0)); cnt[i]++; sum[i] += v; });
+    const mx = Math.max(...cnt), ml = 8, mr = 8, mt = 10, mb = 18, bw = (w - ml - mr) / B;
+    cnt.forEach((n, i) => { const mid = lo + (i + 0.5) * bw0; c.fillStyle = mid >= 0 ? css("--green") : css("--red"); const bh = (n / mx) * (h - mt - mb); c.fillRect(ml + i * bw + 1, h - mb - bh, bw - 2, bh); });
+    c.fillStyle = css("--muted"); c.font = "11px sans-serif"; c.textAlign = "left"; c.fillText(num(lo, 0), ml, h - 4); c.textAlign = "right"; c.fillText(num(hi, 0), w - mr, h - 4);
+    if (lo < 0 && hi > 0) { const x = ml + ((0 - lo) / (hi - lo)) * (w - ml - mr); c.strokeStyle = css("--muted"); c.setLineDash([4, 4]); c.beginPath(); c.moveTo(x, mt); c.lineTo(x, h - mb); c.stroke(); c.setLineDash([]); c.textAlign = "center"; c.fillText("0", x, h - 4); }
+    cv._hit = (x) => { const i = Math.floor((x - ml) / bw); if (i < 0 || i >= B || x > w - mr) return null; const a = lo + i * bw0; return `<b>Da ${sg(a)} a ${sg(a + bw0)}</b><br>${cnt[i]} ${cnt[i] === 1 ? "operazione" : "operazioni"} (${pct(cnt[i] / vals.length, 1)} del totale)` + (cnt[i] ? `<br>Insieme valgono <b class="${cls(sum[i])}">${sg(sum[i])}</b>` : ""); };
+  }
+  function gioCharts(md) {
+    const E = window.GIO ? GIO.entries() : [], bal = E.filter((e) => e.bal != null);
+    lineChart("#cvGioBal", bal.map((e) => ({ v: e.bal, t: ddy(GIO.day(e) * D), d: e.res != null ? `Risultato del giorno: <b class="${cls(e.res)}">${sg(e.res)}</b>` : "" })), { noZero: true, label: "Saldo" });
+    const bn = document.querySelector("#gioBalNote");
+    if (bn) bn.textContent = bal.length >= 2 ? `Da ${num(bal[0].bal)} (${ddy(GIO.day(bal[0]) * D)}) a ${num(bal[bal.length - 1].bal)} (${ddy(GIO.day(bal[bal.length - 1]) * D)}): ${sg(bal[bal.length - 1].bal - bal[0].bal)} in totale, compresi depositi e prelievi.` : bal.length === 1 ? "C'è un solo saldo: ne servono almeno due per vedere la linea." : "Scrivi il saldo di fine giornata nel giornale per vedere questa linea.";
+    const rows = md.filter((o) => o.gio && o.res != null).slice(-40);
+    barChart("#cvGioRes", rows.map((o) => ({ v: o.res, t: dd(o.day * D), d: (o.disc != null ? `Disciplina <b>${o.disc}/5</b>` : "Disciplina non indicata") + (o.mt5 ? " · risultato da MT5" : " · risultato dal giornale") + (o.note ? `<br>${esc(o.note)}` : "") })));
+  }
+
+  /* ---------- obiettivo del periodo ---------- */
+  const GKEY = "xau_obiettivo";
+  let GOAL = { amt: "" };
+  try { GOAL = Object.assign(GOAL, JSON.parse(localStorage.getItem(GKEY) || "{}")); } catch (e) { /* valori di partenza */ }
+  const saveGoal = () => { try { localStorage.setItem(GKEY, JSON.stringify(GOAL)); } catch (e) { /* senza: funziona uguale */ } };
+  function goal(pool, md) {
+    const out = document.querySelector("#opGoalOut"), txt = document.querySelector("#opGoalTxt"), note = document.querySelector("#opGoalNote"), inp = document.querySelector("#opGoalAmt"); if (!out) return;
+    if (inp && document.activeElement !== inp) inp.value = GOAL.amt;
+    const cur = curStart(), end = nextStart(cur), d0 = Math.floor(cur / D), d1 = Math.floor(end / D), target = parseFloat(String(GOAL.amt).replace(",", "."));
+    const days = []; for (let d = d0; d < d1; d++) if (isWd(d)) days.push(d);
+    const todayD = Math.floor((Date.now() + 3600000) / D), passed = days.filter((d) => d <= todayD).length, rem = days.filter((d) => d >= todayD).length;
+    const byDay = new Map(); md.filter((o) => o.day >= d0 && o.day < d1).forEach((o) => byDay.set(o.day, o.res || 0));
+    const adj = pool.filter((t) => t.kind === "adj" && periodStart(t.ct) === cur).reduce((a, t) => a + t.net, 0);
+    const done = [...byDay.values()].reduce((a, v) => a + v, 0) + adj;
+    const endTxt = dd2(d1 - 1) + "/" + new Date(end - D).getUTCFullYear();
+    if (!(target > 0)) {
+      P.set("G", null); out.innerHTML = "";
+      txt.innerHTML = `Scrivi qui sopra l'obiettivo e ti dico a che punto sei nel periodo in corso (${periodLabel(cur)}): quanto hai fatto, quanto serve ogni giorno e che probabilità hai di arrivarci. Finora nel periodo: <b class="${cls(done)}">${sg(done)}</b>.`;
+      goalChart("#cvOpGoal", days, byDay, adj, 0, todayD); if (note) note.textContent = ""; return;
+    }
+    const nets = dailySeries(pool, (t) => t.net, true); let prob = null;
+    if (rem === 0) prob = done >= target ? 1 : 0;
+    else if (nets.length >= 10) { const rand = rng(2468), R = 1500; let ok = 0; for (let r = 0; r < R; r++) { let c = done; for (let i = 0; i < rem; i++) c += nets[Math.floor(rand() * nets.length)]; if (c >= target) ok++; } prob = ok / R; }
+    const pace = done >= target ? 0 : (target - done) / Math.max(1, rem), mine = passed ? done / passed : 0;
+    P.set("G", { target, done, elapsed: passed, total: days.length, rem, pace, prob, end: endTxt });
+    out.innerHTML = box("Obiettivo", num(target, 0), "", "g_target") + box("Raggiunto finora", pct(done / target), cls(done), "g_done") + box("Ritmo che serve", done >= target ? "fatto" : sg(pace) + " al giorno", done >= target ? "g" : "", "g_pace") + box("Il tuo ritmo", passed ? sg(mine) + " al giorno" : "–", cls(mine), "g_avg") + box("Probabilità di arrivarci", prob == null ? "–" : pct(prob), prob == null ? "" : prob >= 0.5 ? "g" : "r", "g_prob");
+    let say;
+    if (done >= target) say = `<b class="g">Obiettivo raggiunto</b>: hai fatto ${sg(done)} su ${num(target)}. Da qui in poi tutto è un di più: non serve rischiare di più per andare oltre.`;
+    else if (rem === 0) say = `Mancano ${num(target - done)} e non ci sono più giorni di mercato nel periodo.`;
+    else if (mine > 0 && pace > mine * 2) say = `Per arrivare a ${num(target)} servono ${sg(pace)} al giorno per ${rem} giorni di mercato, più del doppio del tuo ritmo finora (${sg(mine)}). Inseguire l'obiettivo alzando il rischio è il modo più rapido per perdere: valuta se abbassarlo.`;
+    else say = `Hai fatto ${sg(done)} su ${num(target)} (${pct(done / target)}). Mancano ${num(target - done)} e ${rem} giorni di mercato (oggi compreso): servono ${sg(pace)} al giorno, il tuo ritmo finora è ${sg(mine)}.`;
+    txt.innerHTML = say;
+    goalChart("#cvOpGoal", days, byDay, adj, target, todayD);
+    if (note) note.textContent = `Periodo in corso: ${periodLabel(cur)}. La linea piena è il tuo risultato cumulato (MT5 per i giorni col rapporto, giornale per gli altri); la tratteggiata è il percorso uniforme da zero all'obiettivo. La probabilità viene da 1.500 simulazioni dei tuoi giorni passati: non è una previsione.`;
+  }
+  function goalChart(id, days, byDay, adj, target, todayD) {
+    const cv = document.querySelector(id); if (!cv) return; const k = setupCanvas(cv); if (!k) return; const { c, w, h } = k;
+    const past = days.filter((d) => d <= todayD), lastPast = past.length ? past[past.length - 1] : null;
+    if (!days.length || lastPast == null) { c.fillStyle = css("--muted"); c.font = "13px sans-serif"; c.fillText("Il periodo è appena iniziato.", 8, 24); return; }
+    let run = 0; const cum = days.map((d) => { if (d > todayD) return null; run += byDay.get(d) || 0; if (d === lastPast) run += adj; return run; });
+    const n = days.length, ideal = (i) => (target > 0 ? (target * (i + 1)) / n : 0);
+    const ys = cum.filter((v) => v != null).concat([0, target > 0 ? target : 0]), lo0 = Math.min(...ys), hi0 = Math.max(...ys), span = hi0 - lo0 || 1, lo = lo0 - span * 0.08, hi = hi0 + span * 0.08;
+    const ml = 8, mr = 50, mt = 10, mb = 18, X = (i) => ml + (n > 1 ? i / (n - 1) : 0) * (w - ml - mr), Y = (v) => mt + ((hi - v) / (hi - lo)) * (h - mt - mb);
+    c.strokeStyle = css("--line"); c.fillStyle = css("--muted"); c.textAlign = "left"; c.lineWidth = 1;
+    niceTicks(lo, hi, 4).forEach((t) => { c.beginPath(); c.moveTo(ml, Y(t)); c.lineTo(w - mr, Y(t)); c.stroke(); c.fillText(num(t, 0), w - mr + 5, Y(t) + 4); });
+    if (target > 0) { c.strokeStyle = css("--accent"); c.setLineDash([5, 4]); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(0), Y(ideal(0))); c.lineTo(X(n - 1), Y(target)); c.stroke(); c.setLineDash([]); }
+    const li = days.indexOf(lastPast), good = target > 0 ? cum[li] >= ideal(li) : cum[li] >= 0;
+    c.strokeStyle = good ? css("--green") : css("--amber"); c.lineWidth = 2.4; c.beginPath(); cum.forEach((v, i) => { if (v == null) return; if (i === 0) c.moveTo(X(i), Y(v)); else c.lineTo(X(i), Y(v)); }); c.stroke();
+    c.fillStyle = css("--muted"); c.textAlign = "left"; c.fillText(dd2(days[0]), ml, h - 4); c.textAlign = "right"; c.fillText(dd2(days[n - 1]), w - mr, h - 4);
+    cv._hit = (x) => {
+      if (x > w - mr + 4) return null; const i = Math.max(0, Math.min(n - 1, Math.round(((x - ml) / (w - ml - mr)) * (n - 1)))), d = days[i];
+      if (d > todayD) return `<b>${dd2(d)}</b> (giorno futuro)` + (target > 0 ? `<br>Per essere in linea dovresti essere a <b>${sg(ideal(i))}</b>.` : "");
+      const diff = target > 0 ? cum[i] - ideal(i) : null;
+      return `<b>${dd2(d)}</b><br>Risultato del giorno: <b class="${cls(byDay.get(d) || 0)}">${sg(byDay.get(d) || 0)}</b><br>Totale finora: <b class="${cls(cum[i])}">${sg(cum[i])}</b>` + (target > 0 ? `<br>Percorso uniforme verso l'obiettivo: ${sg(ideal(i))}<br>Sei ${diff >= 0 ? "avanti di" : "indietro di"} <b class="${cls(diff)}">${num(Math.abs(diff))}</b>` : "");
+    };
+  }
+
   /* ---------- schermata ---------- */
+  function fillSel(selector, html, value) { document.querySelectorAll(selector).forEach((s) => { s.innerHTML = html; if (value != null) s.value = value; }); }
   function render() {
     updateCount(); delPreview();
-    if (!document.querySelector("#opData")) return;
+    const hasT = T.length > 0, hasG = !!(window.GIO && GIO.entries().length);
+    const emp = document.querySelector("#opEmpty"); if (emp) emp.hidden = hasT;
+    document.querySelectorAll(".card[data-need]").forEach((c) => { const n = c.dataset.need; c.hidden = !((hasT && n.includes("mt5")) || (hasG && n.includes("gio"))); });
+    document.querySelectorAll(".tab").forEach((tab) => { const e = tab.querySelector(":scope > .tabempty"); if (e) e.hidden = !!tab.querySelector(":scope > .card[data-need]:not([hidden])"); });
+    if (window.GIO) GIO.draw();
+    const md = mergedDays();
+    gioCharts(md);
+    if (!hasT) { P.set("L", []); P.set("pool", []); P.set("S", stats([])); movements(); goal([], md); return; }
     const syms = [...new Set(T.map((t) => t.sym))];
     if (view.sym !== "all" && !syms.includes(view.sym)) view.sym = "all";
     const pool = view.sym === "all" ? T : T.filter((t) => t.sym === view.sym);
@@ -472,32 +635,34 @@
     if (view.period !== "all" && !starts.includes(+view.period)) view.period = String(cur);
     if (view.period === "all" && !view.touched) view.period = String(cur); // all'inizio: solo il periodo in corso (dal 9 in poi), non tutto lo storico
     const L = view.period === "all" ? pool : pool.filter((t) => periodStart(t.ct) === +view.period);
-    document.querySelector("#opEmpty").hidden = T.length > 0;
-    document.querySelector("#opData").hidden = T.length === 0;
-    if (!T.length) return;
-    document.querySelector("#opPeriod").innerHTML = starts.map((s) => `<option value="${s}" ${String(s) === view.period ? "selected" : ""}>${periodLabel(s)}${s === cur ? " · in corso" : ""}</option>`).join("") + `<option value="all">Tutto lo storico</option>`;
-    document.querySelector("#opPeriod").value = view.period;
-    const pn = document.querySelector("#opPeriodNote");
-    if (pn) { const nx = new Date(nextStart(cur)); pn.textContent = view.period === String(cur) ? `Periodo in corso. Il ${nx.getUTCDate()} ${MESI[nx.getUTCMonth()]} ${nx.getUTCFullYear()} parte da solo il periodo successivo.` : view.period === "all" ? "Stai guardando tutto lo storico insieme: scegli un periodo per vedere un mese solo." : `Periodo passato. Quello in corso è ${periodLabel(cur)}.`; }
-    document.querySelector("#opSym").innerHTML = `<option value="all">Tutti i simboli</option>` + syms.map((s) => `<option ${s === view.sym ? "selected" : ""}>${esc(s)}</option>`).join("");
-    document.querySelector("#opSym").hidden = syms.length < 2;
-    const s = stats(L);
+    fillSel(".selPeriod", starts.map((s) => `<option value="${s}">${periodLabel(s)}${s === cur ? " · in corso" : ""}</option>`).join("") + `<option value="all">Tutto lo storico</option>`, view.period);
+    const nx = new Date(nextStart(cur)), pnTxt = view.period === String(cur) ? `Periodo in corso. Il ${nx.getUTCDate()} ${MESI[nx.getUTCMonth()]} ${nx.getUTCFullYear()} parte da solo il periodo successivo.` : view.period === "all" ? "Stai guardando tutto lo storico insieme: scegli un periodo per vedere un mese solo." : `Periodo passato. Quello in corso è ${periodLabel(cur)}.`;
+    document.querySelectorAll(".perNote").forEach((p) => { p.textContent = pnTxt; });
+    fillSel(".selSym", `<option value="all">Tutti i simboli</option>` + syms.map((s) => `<option ${s === view.sym ? "selected" : ""}>${esc(s)}</option>`).join(""), view.sym);
+    document.querySelectorAll(".selSym").forEach((s) => { s.hidden = syms.length < 2; });
+    const s = stats(L), mdP = md.filter((o) => inPeriod(o.day));
+    P.set("S", s); P.set("L", L); P.set("pool", pool); P.set("per", view.period === "all" ? "tutto lo storico" : periodLabel(+view.period));
     const wdPer = MOV.filter((m) => m.t === "w" && (view.period === "all" || periodStart(m.ts) === +view.period)).reduce((a, m) => a + m.amt, 0);
-    const box = (a, b, k) => `<div class="stat"><span>${a}</span><b class="${k || ""}">${b}</b></div>`;
     document.querySelector("#opStats").innerHTML = s.n
-      ? box("Risultato netto", sg(s.net), cls(s.net)) + box("Dopo tasse (26%)", sg(afterTax(s.net)), cls(afterTax(s.net))) + box("Operazioni", s.n) + box("Vinte", pct(s.win)) +
-        box("Profit factor", s.pf == null ? "–" : s.pf === Infinity ? "∞" : num(s.pf)) + box("Media vincita", sg(s.avgW || 0), "g") + box("Media perdita", num(s.avgL || 0), "r") +
-        box("Migliore", sg(s.best), cls(s.best)) + box("Peggiore", num(s.worst), cls(s.worst)) + box("Media a operazione", sg(s.exp), cls(s.exp)) +
-        box("Durata media", fdur(s.dur)) + box("Commissioni + swap", num(s.cost), cls(s.cost)) + (wdPer > 0 ? box("Prelevato nel periodo", num(wdPer, 2), "r") : "")
+      ? box("Risultato netto", sg(s.net), cls(s.net), "net") + box("Dopo tasse (26%)", sg(afterTax(s.net)), cls(afterTax(s.net)), "tax") + box("Operazioni", s.n, "", "n") + box("Vinte", pct(s.win), "", "win") +
+        box("Profit factor", s.pf == null ? "–" : s.pf === Infinity ? "∞" : num(s.pf), "", "pf") + box("Media vincita", sg(s.avgW || 0), "g", "avgW") + box("Media perdita", num(s.avgL || 0), "r", "avgL") +
+        box("Migliore", sg(s.best), cls(s.best), "best") + box("Peggiore", num(s.worst), cls(s.worst), "worst") + box("Media a operazione", sg(s.exp), cls(s.exp), "exp") +
+        box("Durata media", fdur(s.dur), "", "dur") + box("Commissioni + swap", num(s.cost), cls(s.cost), "cost") + (wdPer > 0 ? box("Prelevato nel periodo", num(wdPer, 2), "r", "wdraw") : "")
       : `<p class="muted">Nessuna operazione in questo periodo${view.period === String(cur) ? " (è appena iniziato o devi ancora caricare il rapporto di MT5)" : ""}.</p>`;
     document.querySelector("#opTaxNote").textContent = s.n ? (s.net > 0 ? `Tasse stimate: ${num(s.net - afterTax(s.net))} (26% del guadagno netto del periodo). ` : "Periodo in perdita: nessuna tassa stimata. ") + "È una stima indicativa: la tassazione vera dipende dalla tua situazione (per esempio dalla compensazione delle perdite)." : "";
+    const N = newStats(L, mdP); P.set("N", N);
+    document.querySelector("#opNew").innerHTML = s.n ? newTiles(N) : '<p class="muted">Nessuna operazione in questo periodo.</p>';
+    document.querySelector("#opNewNote").textContent = s.n ? "Tocca ogni numero: ti dico da dove viene, come si calcola e perché conta. Dove vedi «–» mancano dati (per esempio i movimenti del conto o il giornale): tocca il numero e ti dico cosa serve." : "";
     extra(L);
     // curva
     let run = 0; const curve = L.map((t) => ({ v: (run += t.net), t: dd(t.ct) + " " + hm(t.ct), d: t.kind === "adj" ? "Swap del periodo (da totale del conto)" : `${t.dir === "buy" ? "BUY" : "SHORT"}${t.vol != null ? " " + num(t.vol) + " lotti" : ""} su ${esc(t.sym)}: <b class="${cls(t.net)}">${sg(t.net)}</b><br>Apertura ${num(t.op)} · chiusura ${num(t.cp)}${t.src === "video" ? "<br><span class=\"muted\">dato provvisorio da video</span>" : ""}` }));
     lineChart("#cvOpEq", curve);
+    // calo dal massimo
+    let r3 = 0, pk = 0; lineChart("#cvOpDD", L.filter((t) => !t.kind).map((t) => { r3 += t.net; if (r3 > pk) pk = r3; return { v: r3 - pk, t: dd(t.ct) + " " + hm(t.ct), d: `Punto più alto finora ${sg(pk)} · totale ${sg(r3)}` }; }), { label: "Sotto il massimo" });
     // per giorno
     const byDay = new Map(); L.forEach((t) => { const k = Math.floor(t.ct / 86400000), o = byDay.get(k) || { v: 0, n: 0, w: 0, b: -1e9, wo: 1e9 }; o.v += t.net; if (!t.kind) { o.n++; if (t.net > 0) o.w++; o.b = Math.max(o.b, t.net); o.wo = Math.min(o.wo, t.net); } byDay.set(k, o); });
     barChart("#cvOpDay", [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([k, o]) => ({ v: o.v, t: dd(k * 86400000), d: o.n ? `${o.n} operazioni · vinte ${pct(o.w / o.n)}<br>Migliore ${sg(o.b)} · peggiore ${num(o.wo)}` : "" })));
+    distChart("#cvOpDist", L.filter((t) => !t.kind).map((t) => t.net));
     // giorno della settimana e ora
     const dstr = (l) => (l.length ? `${l.length} operazioni · vinte ${pct(l.filter((t) => t.net > 0).length / l.length)} · media ${sg(l.reduce((a, t) => a + t.net, 0) / l.length)}` : "nessuna operazione");
     const wd = [1, 2, 3, 4, 5].map((d) => { const l = L.filter((t) => !t.kind && new Date(t.ct).getUTCDay() === d); return { t: GIORNI[d], v: l.reduce((a, t) => a + t.net, 0), d: dstr(l) }; });
@@ -507,31 +672,75 @@
     // buy vs short
     document.querySelector("#opDir").innerHTML = ["buy", "sell"].map((d) => {
       const x = stats(L.filter((t) => t.dir === d));
-      return `<div class="sigrow"><div class="sr1"><b class="dir ${d}">${d === "buy" ? "BUY" : "SHORT"}</b><span>${x.n} operazioni</span><span class="when ${cls(x.net)}">${x.n ? sg(x.net) : "–"}</span></div>${x.n ? `<div class="sr2"><span>Vinte <b>${pct(x.win)}</b></span><span>Media <b>${sg(x.exp)}</b></span><span>Durata <b>${fdur(x.dur)}</b></span></div>` : ""}</div>`;
+      return `<div class="sigrow" data-talk="dir:${d}" role="button" tabindex="0"><div class="sr1"><b class="dir ${d}">${d === "buy" ? "BUY" : "SHORT"}</b><span>${x.n} operazioni</span><span class="when ${cls(x.net)}">${x.n ? sg(x.net) : "–"}</span></div>${x.n ? `<div class="sr2"><span>Vinte <b>${pct(x.win)}</b></span><span>Media <b>${sg(x.exp)}</b></span><span>Durata <b>${fdur(x.dur)}</b></span></div>` : ""}</div>`;
     }).join("");
     // confronto periodi
     const cmp = view.allPer ? starts : starts.slice(0, 6); // di default solo gli ultimi 6 periodi: tutti insieme confondono
     document.querySelector("#opPeriods").innerHTML = cmp.map((st) => {
       const x = stats(pool.filter((t) => periodStart(t.ct) === st));
-      return `<div class="sigrow"><div class="sr1"><b>${periodLabel(st)}</b><span class="when ${cls(x.net)}" style="font-weight:700">${sg(x.net)}</span></div><div class="sr2"><span>Dopo tasse <b>${sg(afterTax(x.net))}</b></span><span>Operazioni <b>${x.n}</b></span><span>Vinte <b>${pct(x.win)}</b></span><span>Profit factor <b>${x.pf == null ? "–" : x.pf === Infinity ? "∞" : num(x.pf)}</b></span></div></div>`;
+      return `<div class="sigrow" data-talk="periodo:${st}" role="button" tabindex="0"><div class="sr1"><b>${periodLabel(st)}</b><span class="when ${cls(x.net)}" style="font-weight:700">${sg(x.net)}</span></div><div class="sr2"><span>Dopo tasse <b>${sg(afterTax(x.net))}</b></span><span>Operazioni <b>${x.n}</b></span><span>Vinte <b>${pct(x.win)}</b></span><span>Profit factor <b>${x.pf == null ? "–" : x.pf === Infinity ? "∞" : num(x.pf)}</b></span></div></div>`;
     }).join("");
     analysis(pool);
     if (typeof window.opExtras === "function") window.opExtras(pool);
     projection(pool);
     movements();
     lotAdvice(pool);
+    goal(pool, md);
     const mo = document.querySelector("#opPerMore");
     if (mo) { mo.hidden = starts.length <= 6; mo.textContent = view.allPer ? "Mostra solo gli ultimi 6 periodi" : `Mostra tutti i periodi (${starts.length})`; }
     barChart("#cvOpPer", [...cmp].reverse().map((st) => { const x = stats(pool.filter((t) => periodStart(t.ct) === st)); return { t: periodLabel(st), v: x.net, d: `${x.n} operazioni · vinte ${pct(x.win)}<br>Dopo tasse ${sg(afterTax(x.net))}` }; }));
     // elenco
     document.querySelector("#opList").innerHTML = [...L].reverse().slice(0, 60).map((t) => t.kind === "adj"
-      ? `<div class="sigrow"><div class="sr1"><b>Swap del periodo</b><span class="when">${dd(t.ct)}</span></div><div class="sr2"><span>Da totale del conto: finché non arriva l'estratto mensile</span></div><div class="sr3"><span class="pill ${t.net < 0 ? "red" : "green"}">${sg(t.net)}</span></div></div>`
-      : `<div class="sigrow"><div class="sr1"><b class="dir ${t.dir}">${t.dir === "buy" ? "BUY" : "SHORT"}</b><span>${esc(t.sym)}${t.vol != null ? " · " + num(t.vol) + " lotti" : ""}</span><span class="when">${dd(t.ct)} ${hm(t.ct)}</span></div>
+      ? `<div class="sigrow" data-talk="trade:${esc(t.id)}" role="button" tabindex="0"><div class="sr1"><b>Swap del periodo</b><span class="when">${dd(t.ct)}</span></div><div class="sr2"><span>Da totale del conto: finché non arriva l'estratto mensile</span></div><div class="sr3"><span class="pill ${t.net < 0 ? "red" : "green"}">${sg(t.net)}</span></div></div>`
+      : `<div class="sigrow" data-talk="trade:${esc(t.id)}" role="button" tabindex="0"><div class="sr1"><b class="dir ${t.dir}">${t.dir === "buy" ? "BUY" : "SHORT"}</b><span>${esc(t.sym)}${t.vol != null ? " · " + num(t.vol) + " lotti" : ""}</span><span class="when">${dd(t.ct)} ${hm(t.ct)}</span></div>
        <div class="sr2"><span>Apertura <b>${num(t.op)}</b></span><span>Chiusura <b>${num(t.cp)}</b></span><span>Durata <b>${fdur((t.ct - t.ot) / 60000)}</b></span></div>
        <div class="sr3"><span class="pill ${t.net > 0 ? "green" : t.net < 0 ? "red" : ""}">${sg(t.net)}</span></div></div>`).join("") || '<p class="muted small">Nessuna operazione nel periodo scelto.</p>';
   }
   const dd = (ms) => { const d = new Date(ms); return `${d.getUTCDate()}/${d.getUTCMonth() + 1}`; };
   const hm = (ms) => { const d = new Date(ms); return String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); };
+
+  /* ---------- il tocco sulle righe: periodo, operazione, movimento, BUY/SHORT ---------- */
+  P.dyn("periodo", (arg) => {
+    const st = +arg; if (!isFinite(st)) return null;
+    const pool = view.sym === "all" ? T : T.filter((t) => t.sym === view.sym), x = stats(pool.filter((t) => periodStart(t.ct) === st));
+    const others = allStarts(pool).filter((s) => s !== st).map((s) => stats(pool.filter((t) => periodStart(t.ct) === s))).filter((q) => q.n);
+    const am = others.length ? avg(others.map((q) => q.net)) : null;
+    return {
+      t: "Periodo " + periodLabel(st), v: sg(x.net), vl: "Risultato netto del periodo",
+      cosa: "Tutti i numeri delle operazioni chiuse in questo periodo (dal 9 all'8 del mese dopo).", come: "Si ricalcolano le stesse statistiche del riquadro in alto, usando solo le operazioni chiuse in questo periodo: risultato netto, dopo tasse (26%), percentuale di vinte, profit factor.",
+      dati: "Le operazioni che hai caricato dal rapporto di MT5.", perche: "Confrontare i periodi dice se stai migliorando o peggiorando, senza farti ingannare da un mese solo.",
+      ex: x.n ? `${x.n} operazioni, vinte ${B(pct(x.win))}, profit factor ${B(x.pf == null ? "–" : x.pf === Infinity ? "∞" : num(x.pf))}, risultato ${B(sg(x.net), cls(x.net))}, dopo tasse ${B(sg(afterTax(x.net)), cls(x.net))}.` + (am != null ? ` La media degli altri ${others.length} periodi è ${B(sg(am), cls(am))}.` : "") : "Nessuna operazione in questo periodo.",
+      actions: [{ label: "Guarda questo periodo nelle statistiche", primary: true, fn: () => { view.period = String(st); view.touched = true; render(); if (window.XAUnav) XAUnav.go("stat"); } }],
+    };
+  });
+  P.dyn("trade", (id) => {
+    const t = T.find((x) => String(x.id) === id); if (!t) return null;
+    if (t.kind === "adj") return { t: "Swap del periodo", v: sg(t.net), vl: "Importo", cosa: "Una rettifica dello swap di un periodo, ricavata dal totale del conto.", come: "Quando l'estratto mensile completo non è ancora arrivato, lo swap di tutto il periodo si prende dal totale e si mette in una voce unica.", dati: "Righe provvisorie da video / totali del conto.", perche: "Così il risultato netto del periodo torna col conto anche prima dell'estratto vero." };
+    const pn = stats(T.filter((x) => periodStart(x.ct) === periodStart(t.ct))).net, dur = (t.ct - t.ot) / 60000;
+    return {
+      t: `${t.dir === "buy" ? "BUY" : "SHORT"}${t.vol != null ? " " + num(t.vol) + " lotti" : ""} su ${esc(t.sym)}`, v: sg(t.net), vl: "Risultato netto di questa operazione",
+      cosa: "Una singola operazione chiusa, letta dal rapporto di MT5.", come: `Risultato netto = profitto (${num(t.profit)}) + commissione (${num(t.comm)}) + swap (${num(t.swap)}) = <b>${sg(t.net)}</b>.`,
+      dati: t.src === "video" ? "Riga provvisoria trascritta da video: l'orario di apertura non è quello vero e l'estratto mensile la sostituirà." : "Riga vera del rapporto di MT5.", perche: "Ogni operazione pesa sul risultato del periodo: vedere quanto aiuta a capire se contano più i colpi grossi o la regolarità.",
+      ex: `Aperta il ${dd(t.ot)} alle ${hm(t.ot)} a ${num(t.op)}, chiusa il ${dd(t.ct)} alle ${hm(t.ct)} a ${num(t.cp)}` + (t.ot < t.ct ? `, durata ${B(fdur(dur))}` : "") + `. Nel suo periodo (${periodLabel(periodStart(t.ct))}) il risultato netto totale è ${B(sg(pn), cls(pn))}` + (pn ? `: questa operazione ne vale ${B(pct(Math.abs(t.net / pn)))} (in valore assoluto).` : "."),
+    };
+  });
+  P.dyn("mov", (id) => {
+    const m = MOV.find((x) => x.id === id); if (!m) return null; const e = capitalEst(), w = m.t === "w";
+    return {
+      t: (w ? "Prelievo" : "Deposito") + " del " + dmy(m.ts), v: (w ? "−" : "+") + num(m.amt), vl: "Importo", cosa: w ? "Soldi che hai tolto dal conto." : "Soldi che hai messo sul conto.",
+      come: `Il capitale stimato = depositi − prelievi + risultato delle operazioni. Questo movimento ${w ? "toglie" : "aggiunge"} ${num(m.amt)} al capitale.`, dati: "Lo hai segnato tu, a mano, nella sezione Conto.", perche: "Il capitale serve a calcolare il rendimento in percentuale, il consiglio sul lotto e le prospettive.",
+      ex: `Capitale stimato oggi: ${B(num(e.cap), e.cap >= 0 ? "g" : "r")} (depositi ${num(e.dep)} − prelievi ${num(e.wd)} + operazioni ${sg(e.net)}). Senza questo movimento sarebbe ${num(e.cap + (w ? m.amt : -m.amt))}.`,
+      actions: [{ label: "Elimina questo movimento", fn: () => { if (!confirm("Elimino questo movimento?")) return; MOV = MOV.filter((x) => x.id !== id); saveMov(); movMsg("Movimento eliminato. Il capitale stimato è stato ricalcolato."); render(); } }],
+    };
+  });
+  P.dyn("dir", (d) => {
+    const L = (P.ctx.L || []).filter((t) => !t.kind), x = stats(L.filter((t) => t.dir === d)), lab = d === "buy" ? "BUY" : "SHORT";
+    return {
+      t: lab, v: x.n ? sg(x.net) : "–", vl: "Risultato netto", cosa: d === "buy" ? "Operazioni al rialzo: compri sperando che il prezzo salga." : "Operazioni al ribasso (SELL / SHORT): vendi sperando che il prezzo scenda.", come: "Si ricalcolano risultato totale, percentuale di vinte, media a operazione e durata solo per le operazioni di questo verso.",
+      dati: "Le operazioni del periodo scelto.", perche: "Se un verso rende molto meno dell'altro, forse lo operi peggio o va contro il tuo metodo.",
+      ex: x.n ? `${x.n} operazioni ${lab}: vinte ${B(pct(x.win))}, media ${B(sg(x.exp), cls(x.exp))}, durata media ${B(fdur(x.dur))}, totale ${B(sg(x.net), cls(x.net))}.` : "Nessuna operazione di questo verso nel periodo.",
+    };
+  });
 
   /* ---------- comandi ---------- */
   function horizonMonths() {
@@ -596,10 +805,11 @@
     };
     document.querySelector("#opPasteBtn").onclick = () => { const b = document.querySelector("#opPasteBox"); b.hidden = !b.hidden; };
     document.querySelector("#opImport").onclick = () => { const t = document.querySelector("#opText").value; if (t.trim()) { importText(t); document.querySelector("#opText").value = ""; document.querySelector("#opPasteBox").hidden = true; } };
-    document.querySelector("#opPeriod").onchange = (e) => { view.period = e.target.value; view.touched = true; render(); };
+    document.querySelectorAll(".selPeriod").forEach((el) => { el.onchange = (e) => { view.period = e.target.value; view.touched = true; render(); }; });
     const pm = document.querySelector("#opPerMore"); if (pm) pm.onclick = () => { view.allPer = !view.allPer; render(); };
-    document.querySelector("#opSym").onchange = (e) => { view.sym = e.target.value; render(); };
-    document.querySelector("#opClear").onclick = () => { if (confirm("Cancello tutte le operazioni salvate su questo telefono?")) { T = []; save(); view = { period: "all", sym: "all", horizon: "1" }; msg("Dati cancellati."); render(); } };
+    document.querySelectorAll(".selSym").forEach((el) => { el.onchange = (e) => { view.sym = e.target.value; render(); }; });
+    const ga = document.querySelector("#opGoalAmt"); if (ga) ga.oninput = () => { GOAL.amt = ga.value; saveGoal(); render(); };
+    document.querySelector("#opClear").onclick = () => { if (confirm("Cancello tutte le operazioni salvate su questo telefono?")) { T = []; save(); view = { period: "all", sym: "all", horizon: "1" }; const dm = document.querySelector("#opDelMsg"); if (dm) { dm.textContent = "Tutte le operazioni sono state cancellate da questo telefono. Il giornale, i depositi e i prelievi non sono stati toccati."; dm.style.color = "var(--green)"; } msg("Dati cancellati."); render(); } };
     document.querySelector("#opExport").onclick = () => {
       const f2 = (ms) => { const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return `${d.getUTCFullYear()}.${z(d.getUTCMonth() + 1)}.${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}`; };
       // stesso formato che l'importazione sa leggere: serve per portare i dati su un altro telefono senza duplicati
@@ -609,6 +819,6 @@
     window.addEventListener("resize", () => setTimeout(render, 50));
     render();
   }
-  window.OP = { parseReport, periodStart, periodLabel, stats, importText, all: () => T };
+  window.OP = { parseReport, periodStart, periodLabel, stats, importText, all: () => T, render, cur: curStart, next: nextStart };
   init();
 })();

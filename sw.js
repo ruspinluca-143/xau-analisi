@@ -2,8 +2,8 @@
    Pagina, script, stile, icone e manuale si aprono subito dalla copia sul telefono e si aggiornano in sottofondo:
    la versione nuova si vede alla riapertura successiva. Le operazioni stanno sul telefono (localStorage), quindi offline si vede tutto.
    Se si aggiunge o si toglie un file dell'app, aggiornare CORE (lo controlla un test) e cambiare il numero di CACHE. */
-const CACHE = "xau-shell-v10";
-const CORE = ["/index.html", "/style.css", "/app.js", "/trades.js", "/collapse.js", "/info.js", "/guida.js", "/backup.js", "/analisi.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+const CACHE = "xau-shell-v11";
+const CORE = ["/index.html", "/style.css", "/app.js", "/parla.js", "/giornale.js", "/trades.js", "/nav.js", "/collapse.js", "/info.js", "/guida.js", "/backup.js", "/analisi.js", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 const EXTRA = ["/manuale.md", "/icon-maskable-512.png"]; // utili, ma se mancano l'app parte lo stesso
 
 self.addEventListener("install", (e) => {

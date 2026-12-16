@@ -14,82 +14,151 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 </head>
-<body data-tab="op">
+<body data-tab="giorno">
 <div class="glow"></div>
 <header class="top">
-  <h1 class="apptitle">Operazioni</h1>
+  <h1 class="apptitle" id="appTitle">Giorno</h1>
   <button id="manualBtn" class="round" title="Manuale d'uso" aria-label="Manuale d'uso" style="font-weight:800">?</button>
 </header>
 
 <main>
-  <section class="tab on" id="tab-op">
-    <div class="card">
+  <!-- 1. GIORNO: qui inserisci i numeri ogni giorno e carichi il rapporto di MT5 -->
+  <section class="tab on" id="tab-giorno">
+    <div class="card" id="gioCard" data-talk="card:giorno">
+      <h3>Il mio giorno</h3>
+      <p class="muted small">Ogni sera scrivi i numeri della giornata: bastano due minuti. Restano solo su questo telefono. Tutto è facoltativo, ma più scrivi più le statistiche diventano tue.</p>
+      <div class="gio-grid">
+        <label class="small">Data <input id="gioDate" type="date"></label>
+        <label class="small">Risultato del giorno (€) <input id="gioRes" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 35 oppure -20"></label>
+        <label class="small">Saldo del conto a fine giornata (€) <input id="gioBal" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 7250"></label>
+        <label class="small">Operazioni fatte <input id="gioOps" type="text" inputmode="numeric" autocomplete="off" placeholder="es. 8"></label>
+      </div>
+      <div class="ctl-label" style="margin-top:12px">Quanto ho rispettato le mie regole (disciplina)</div>
+      <div class="seg small" id="gioDisc" style="margin-top:6px"></div>
+      <p class="muted small" id="gioDiscTxt" style="margin:6px 0"></p>
+      <label class="small">Nota (facoltativa) <input id="gioNote" type="text" maxlength="200" autocomplete="off" placeholder="es. troppo nervoso dopo la prima perdita" style="width:100%"></label>
+      <p class="small muted" id="gioStatus" style="margin:8px 0 0"></p>
+      <p class="small" id="gioHint" hidden style="margin:6px 0 0"></p>
+      <div class="row gap" style="margin-top:10px"><button class="btn primary" id="gioSave" type="button">Salva il giorno</button><button class="btn" id="gioClear" type="button">Svuota</button></div>
+      <p class="small" id="gioMsg" aria-live="polite" style="font-weight:700;margin-top:8px"></p>
+    </div>
+    <div class="card" id="gioListCard" data-talk="card:giorni" hidden>
+      <h3>Giornate inserite</h3>
+      <div id="gioStats" class="statrow"></div>
+      <div id="gioList"></div>
+      <button class="btn" id="gioMore" type="button" hidden style="margin-top:10px"></button>
+    </div>
+    <div class="card" data-talk="card:upload">
       <h3>Le mie operazioni (MetaTrader 5)</h3>
       <p class="muted small">Carica il rapporto di MT5 (Cronologia → tasto destro → Rapporto → HTML o CSV) ogni settimana o mese: le operazioni già caricate non si duplicano. Periodi dal 9 all'8 del mese dopo. <b>I dati restano solo su questo telefono</b>: non vanno mai sul sito.</p>
       <div class="row gap"><label class="btn primary" for="opFile" style="cursor:pointer">Carica file</label><input type="file" id="opFile" accept=".html,.htm,.csv,.tsv,.txt" multiple hidden><button class="btn" id="opPasteBtn">Incolla testo</button></div>
       <div id="opPasteBox" hidden><textarea id="opText" aria-label="Testo copiato da MT5" rows="5" placeholder="Incolla qui le righe copiate da MT5 (con l'intestazione delle colonne)"></textarea><button class="btn primary" id="opImport">Importa</button></div>
-      <p class="small" id="opMsg"></p>
+      <p class="small" id="opMsg" aria-live="polite"></p>
       <p class="small" id="opCount" style="font-weight:700"></p>
       <p class="small r" id="bkWarn" hidden></p>
       <p class="muted" id="opEmpty">Ancora nessuna operazione caricata.</p>
     </div>
-    <div id="opData" hidden>
-      <div class="card">
-        <div class="row gap"><select id="opPeriod" aria-label="Periodo"></select><select id="opSym" aria-label="Simbolo"></select></div>
-        <p class="muted small" id="opPeriodNote" style="margin:8px 0 0"></p>
-        <div id="opStats" class="statrow" style="margin-top:10px"></div>
-        <p class="muted small" id="opTaxNote"></p>
-      </div>
-      <div class="card"><h3>Analisi dei risultati</h3><div id="opAnalysis"></div></div>
-      <div class="card"><h3>Serie, giorni e dimensioni</h3><div id="opExtra"></div></div>
-      <div class="card"><h3>Andamento del periodo</h3><canvas id="cvOpEq" class="cv short"></canvas></div>
-      <div class="card"><h3>Risultato per giorno</h3><canvas id="cvOpDay" class="cv short"></canvas></div>
-      <div class="card"><h3>BUY e SHORT</h3><div id="opDir"></div></div>
-      <div class="card"><h3>Per giorno della settimana</h3><canvas id="cvOpWd" class="cv short"></canvas><h3 style="margin-top:14px">Per ora di apertura</h3><canvas id="cvOpHr" class="cv short"></canvas><p class="muted small">Orario del server del tuo broker, come nel rapporto. L'apertura è abbinata alla chiusura per verso e dimensione: se l'apertura è di un periodo non caricato, conta l'orario di chiusura.</p></div>
-      <div class="card"><h3>Prospettive (stime, non previsioni)</h3>
-        <div class="row gap" style="margin:6px 0"><div class="seg small" id="opProjSeg"></div></div>
-        <label class="small" id="opProjYearsBox" hidden>Quanti anni (da 1 a 40): <input id="opProjYears" type="number" inputmode="numeric" min="1" max="40" step="1" value="10"></label>
-        <p class="small" id="opProjTxt"></p>
-        <div class="ctl-label">Come potrebbe andare da oggi a fine periodo (fascia = 80% dei casi)</div><canvas id="cvOpProj" class="cv short"></canvas>
-        <div class="ctl-label" style="margin-top:12px">Dove potrebbe chiudere il periodo</div><canvas id="cvOpProjH" class="cv short"></canvas>
-        <p class="muted small" id="opProjNote"></p></div>
-      <div class="card"><h3>Depositi e prelievi</h3>
-        <div class="row gap" style="align-items:flex-end;flex-wrap:wrap">
-          <label class="small">Tipo <select id="movType"><option value="w">Prelievo</option><option value="d">Deposito</option></select></label>
-          <label class="small">Data <input id="movDate" type="date"></label>
-          <label class="small">Importo (€) <input id="movAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 500"></label>
-          <button class="btn primary" id="movAdd">Aggiungi</button>
-        </div>
-        <div id="movStats" class="statrow" style="margin-top:10px"></div>
-        <div id="movList"></div>
-        <p class="muted small">Segni tu i movimenti, a mano (un prelievo ogni tanto): salvati solo su questo telefono, come le operazioni. Da qui si aggiornano statistiche, capitale stimato, consiglio sul lotto e prospettive.</p>
-      </div>
-      <div class="card"><h3>Che lotto usare</h3>
-        <p class="muted small">Ti propongo un lotto in base ai soldi che hai e a come hai davvero operato (risultati, perdite peggiori, ritmo).</p>
-        <div class="row gap"><label class="small">Capitale sul conto (€) <input id="opCap" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 7000"></label>
-        <label class="small">Calo massimo accettato <select id="opDdLim"><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option></select></label></div>
-        <div id="opLot" style="margin-top:10px"></div></div>
-      <div class="card"><h3>Confronto tra periodi</h3><canvas id="cvOpPer" class="cv short"></canvas><div id="opPeriods"></div><button class="btn" id="opPerMore" type="button" hidden style="margin-top:10px"></button></div>
-      <div class="card"><h3>Ultime operazioni</h3><div id="opList"></div>
-        <div class="row gap" style="margin-top:10px"><button class="btn" id="opExport">Esporta CSV</button><button class="btn" id="opClear">Cancella dati</button></div>
-        <div class="ctl-label" style="margin-top:12px">Cancella un intervallo di date</div>
-        <p class="muted small">Cancella dal telefono tutte le operazioni chiuse tra le due date (comprese). Prima ti dico quante sono e chiedo conferma; dopo ti dico quante righe sono state cancellate. Non si può annullare: se vuoi, prima usa <b>Esporta CSV</b> o <b>Salva copia di sicurezza</b>.</p>
-        <div class="row gap"><label class="small">Dal <input id="opDelFrom" type="date" style="width:140px"></label><label class="small">Al <input id="opDelTo" type="date" style="width:140px"></label></div>
-        <p class="small" id="opDelPreview" aria-live="polite" style="margin:8px 0"></p>
-        <div class="row gap"><button class="btn" id="opDelRange" type="button">Cancella queste operazioni</button></div>
-        <p class="small" id="opDelMsg" aria-live="polite" style="font-weight:700;margin-top:8px"></p>
-        <div class="ctl-label" style="margin-top:12px">Copia di sicurezza</div>
-        <p class="muted small">I tuoi dati stanno solo su questo telefono. Salva ogni tanto un file di copia (operazioni, depositi e prelievi, impostazioni) e tienilo fuori dal telefono. Il ripristino <b>unisce</b> i dati: non cancella e non sovrascrive quelli già presenti.</p>
-        <div class="row gap"><button class="btn" id="bkSave" type="button">Salva copia di sicurezza</button><label class="btn" for="bkFile" style="cursor:pointer">Ripristina da copia</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
-        <p class="small" id="bkNote"></p></div>
-      <div class="card" id="opWhatIfCard"><h3>E se… (cosa sarebbe cambiato)</h3><div id="opWhatIf"></div></div>
-      <div class="card" id="opHeatCard"><h3>Mappa giorno × ora</h3><div id="opHeat"></div></div>
-      <div class="card" id="opTaxCard"><h3>Riepilogo fiscale</h3><div id="opTax"></div></div>
+  </section>
+
+  <!-- 2. STATISTICHE -->
+  <section class="tab" id="tab-stat">
+    <div class="card tabempty" hidden><p class="muted">Qui compaiono le statistiche appena hai dati: carica il rapporto di MT5 o scrivi i numeri del giorno.</p><button class="btn primary" type="button" data-go="giorno">Vai a «Giorno»</button></div>
+    <div class="card" data-talk="card:periodo" data-need="mt5">
+      <div class="row gap"><select class="selPeriod" aria-label="Periodo"></select><select class="selSym" aria-label="Simbolo"></select></div>
+      <p class="muted small perNote" style="margin:8px 0 0"></p>
+      <div id="opStats" class="statrow" style="margin-top:10px"></div>
+      <p class="muted small" id="opTaxNote"></p>
+      <p class="muted small">Tocca un numero per sapere da dove viene, come si calcola e perché conta.</p>
     </div>
+    <div class="card" data-talk="card:nuovi" data-need="mt5"><h3>I tuoi numeri in più</h3><div id="opNew" class="statrow"></div><p class="muted small" id="opNewNote"></p></div>
+    <div class="card" data-talk="card:analisi" data-need="mt5"><h3>Analisi dei risultati</h3><div id="opAnalysis"></div></div>
+    <div class="card" data-talk="card:extra" data-need="mt5"><h3>Serie, giorni e dimensioni</h3><div id="opExtra"></div></div>
+    <div class="card" data-talk="card:dir" data-need="mt5"><h3>BUY e SHORT</h3><div id="opDir"></div></div>
+    <div class="card" data-talk="card:confronto" data-need="mt5"><h3>Confronto tra periodi</h3><div id="opPeriods"></div><button class="btn" id="opPerMore" type="button" hidden style="margin-top:10px"></button></div>
+  </section>
+
+  <!-- 3. GRAFICI -->
+  <section class="tab" id="tab-graf">
+    <div class="card tabempty" hidden><p class="muted">I grafici compaiono appena hai dati: carica il rapporto di MT5 o scrivi i numeri del giorno.</p><button class="btn primary" type="button" data-go="giorno">Vai a «Giorno»</button></div>
+    <div class="card" data-talk="card:periodo" data-need="mt5">
+      <div class="row gap"><select class="selPeriod" aria-label="Periodo"></select><select class="selSym" aria-label="Simbolo"></select></div>
+      <p class="muted small perNote" style="margin:8px 0 0"></p>
+      <p class="muted small">Tocca un punto o una barra di un grafico per vedere i dettagli; il pulsante ⓘ spiega come si legge.</p>
+    </div>
+    <div class="card" data-talk="card:eq" data-need="mt5"><h3>Andamento del periodo</h3><canvas id="cvOpEq" class="cv short"></canvas></div>
+    <div class="card" data-talk="card:dd" data-need="mt5"><h3>Calo dal massimo</h3><canvas id="cvOpDD" class="cv short"></canvas></div>
+    <div class="card" data-talk="card:daygraph" data-need="mt5"><h3>Risultato per giorno</h3><canvas id="cvOpDay" class="cv short"></canvas></div>
+    <div class="card" data-talk="card:dist" data-need="mt5"><h3>Distribuzione dei risultati</h3><canvas id="cvOpDist" class="cv short"></canvas></div>
+    <div class="card" data-talk="card:wdhr" data-need="mt5"><h3>Per giorno della settimana</h3><canvas id="cvOpWd" class="cv short"></canvas><h3 style="margin-top:14px">Per ora di apertura</h3><canvas id="cvOpHr" class="cv short"></canvas><p class="muted small">Orario del server del tuo broker, come nel rapporto. L'apertura è abbinata alla chiusura per verso e dimensione: se l'apertura è di un periodo non caricato, conta l'orario di chiusura.</p></div>
+    <div class="card" id="opHeatCard" data-talk="card:heat" data-need="mt5"><h3>Mappa giorno × ora</h3><div id="opHeat"></div></div>
+    <div class="card" data-talk="card:perchart" data-need="mt5"><h3>Periodi a confronto</h3><canvas id="cvOpPer" class="cv short"></canvas></div>
+    <div class="card" data-talk="card:gbal" data-need="gio"><h3>Il mio saldo</h3><canvas id="cvGioBal" class="cv short"></canvas><p class="muted small" id="gioBalNote"></p></div>
+    <div class="card" data-talk="card:gres" data-need="gio"><h3>Giornale: risultato e disciplina</h3><canvas id="cvGioRes" class="cv short"></canvas><p class="muted small">Ogni barra è un giorno: tocca per vedere il voto di disciplina e la nota.</p></div>
+  </section>
+
+  <!-- 4. PREVISIONI -->
+  <section class="tab" id="tab-prev">
+    <div class="card tabempty" hidden><p class="muted">Le previsioni servono i tuoi risultati passati: carica il rapporto di MT5 o scrivi i numeri del giorno.</p><button class="btn primary" type="button" data-go="giorno">Vai a «Giorno»</button></div>
+    <div class="card" data-talk="card:goal" data-need="mt5 gio"><h3>Obiettivo del periodo</h3>
+      <label class="small">Quanto vuoi guadagnare, netto, nel periodo in corso (€) <input id="opGoalAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 500"></label>
+      <div id="opGoalOut" class="statrow" style="margin-top:10px"></div>
+      <p class="small" id="opGoalTxt"></p>
+      <canvas id="cvOpGoal" class="cv short"></canvas>
+      <p class="muted small" id="opGoalNote"></p></div>
+    <div class="card" data-talk="card:proj" data-need="mt5"><h3>Prospettive (stime, non previsioni)</h3>
+      <div class="row gap" style="margin:6px 0"><div class="seg small" id="opProjSeg"></div></div>
+      <label class="small" id="opProjYearsBox" hidden>Quanti anni (da 1 a 40): <input id="opProjYears" type="number" inputmode="numeric" min="1" max="40" step="1" value="10"></label>
+      <p class="small" id="opProjTxt"></p>
+      <div class="ctl-label">Come potrebbe andare da oggi a fine periodo (fascia = 80% dei casi)</div><canvas id="cvOpProj" class="cv short"></canvas>
+      <div class="ctl-label" style="margin-top:12px">Dove potrebbe chiudere il periodo</div><canvas id="cvOpProjH" class="cv short"></canvas>
+      <p class="muted small" id="opProjNote"></p></div>
+    <div class="card" data-talk="card:lot" data-need="mt5"><h3>Che lotto usare</h3>
+      <p class="muted small">Ti propongo un lotto in base ai soldi che hai e a come hai davvero operato (risultati, perdite peggiori, ritmo).</p>
+      <div class="row gap"><label class="small">Capitale sul conto (€) <input id="opCap" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 7000"></label>
+      <label class="small">Calo massimo accettato <select id="opDdLim"><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option></select></label></div>
+      <div id="opLot" style="margin-top:10px"></div></div>
+    <div class="card" id="opWhatIfCard" data-talk="card:whatif" data-need="mt5"><h3>E se… (cosa sarebbe cambiato)</h3><div id="opWhatIf"></div></div>
+  </section>
+
+  <!-- 5. CONTO -->
+  <section class="tab" id="tab-conto">
+    <div class="card" data-talk="card:mov"><h3>Depositi e prelievi</h3>
+      <div class="row gap" style="align-items:flex-end;flex-wrap:wrap">
+        <label class="small">Tipo <select id="movType"><option value="w">Prelievo</option><option value="d">Deposito</option></select></label>
+        <label class="small">Data <input id="movDate" type="date"></label>
+        <label class="small">Importo (€) <input id="movAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 500"></label>
+        <button class="btn primary" id="movAdd">Aggiungi</button>
+      </div>
+      <p class="small" id="movMsg" aria-live="polite" style="font-weight:700;margin:8px 0 0"></p>
+      <div id="movStats" class="statrow" style="margin-top:10px"></div>
+      <div id="movList"></div>
+      <p class="muted small">Segni tu i movimenti, a mano (un prelievo ogni tanto): salvati solo su questo telefono, come le operazioni. Da qui si aggiornano statistiche, capitale stimato, consiglio sul lotto e prospettive.</p>
+    </div>
+    <div class="card" id="opTaxCard" data-talk="card:fisc" data-need="mt5"><h3>Riepilogo fiscale</h3><div id="opTax"></div></div>
+    <div class="card" data-talk="card:list" data-need="mt5"><h3>Ultime operazioni</h3><div id="opList"></div>
+      <div class="row gap" style="margin-top:10px"><button class="btn" id="opExport">Esporta CSV</button><button class="btn" id="opClear">Cancella dati</button></div>
+      <div class="ctl-label" style="margin-top:12px">Cancella un intervallo di date</div>
+      <p class="muted small">Cancella dal telefono tutte le operazioni chiuse tra le due date (comprese). Prima ti dico quante sono e chiedo conferma; dopo ti dico quante righe sono state cancellate. Non si può annullare: se vuoi, prima usa <b>Esporta CSV</b> o <b>Salva copia di sicurezza</b>.</p>
+      <div class="row gap"><label class="small">Dal <input id="opDelFrom" type="date" style="width:140px"></label><label class="small">Al <input id="opDelTo" type="date" style="width:140px"></label></div>
+      <p class="small" id="opDelPreview" aria-live="polite" style="margin:8px 0"></p>
+      <div class="row gap"><button class="btn" id="opDelRange" type="button">Cancella queste operazioni</button></div>
+      <p class="small" id="opDelMsg" aria-live="polite" style="font-weight:700;margin-top:8px"></p></div>
+    <div class="card" data-talk="card:bk"><h3>Copia di sicurezza</h3>
+      <p class="muted small">I tuoi dati stanno solo su questo telefono. Salva ogni tanto un file di copia (operazioni, giornale, depositi e prelievi, impostazioni) e tienilo fuori dal telefono. Il ripristino <b>unisce</b> i dati: non cancella e non sovrascrive quelli già presenti.</p>
+      <div class="row gap"><button class="btn" id="bkSave" type="button">Salva copia di sicurezza</button><label class="btn" for="bkFile" style="cursor:pointer">Ripristina da copia</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <p class="small" id="bkNote" aria-live="polite"></p></div>
   </section>
 
   <footer class="foot muted small">Solo analisi delle tue operazioni: nessun broker, nessun ordine. I dati restano su questo telefono. Non è consulenza finanziaria.</footer>
 </main>
+
+<nav class="bottom" id="nav" aria-label="Sezioni">
+  <button type="button" data-go="giorno" class="on" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.5 15.5h5"/></svg><span>Giorno</span></button>
+  <button type="button" data-go="stat"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Statistiche</span></button>
+  <button type="button" data-go="graf"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 3 8-9"/><path d="M3 21h18"/></svg><span>Grafici</span></button>
+  <button type="button" data-go="prev"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Previsioni</span></button>
+  <button type="button" data-go="conto"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M4 7a2 2 0 0 1 2-2h12v2"/><circle cx="16.5" cy="13.5" r="1.2"/></svg><span>Conto</span></button>
+</nav>
 
 <div class="sheet" id="manSheet" hidden role="dialog" aria-modal="true" aria-label="Manuale d'uso">
   <div class="sheet-card" style="max-height:90vh;overflow:auto">
@@ -99,7 +168,10 @@
   </div>
 </div>
 <script src="app.js"></script>
+<script src="parla.js"></script>
+<script src="giornale.js"></script>
 <script src="trades.js"></script>
+<script src="nav.js"></script>
 <script src="collapse.js"></script>
 <script src="info.js"></script>
 <script src="guida.js"></script>

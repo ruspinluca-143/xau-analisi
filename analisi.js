@@ -9,7 +9,7 @@
   const GIORNI = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"], TAX = 0.26;
   const D = 86400000;
   let POOL = [];
-  const box = (a, b, k) => `<div class="stat"><span>${a}</span><b class="${k || ""}">${b}</b></div>`;
+  const box = window.Parla.box, P = window.Parla; // box(etichetta, valore, colore, id): toccata spiega da dove viene (testi in parla.js)
   const real = (pool) => pool.filter((t) => !t.kind).sort((a, b) => a.ct - b.ct);
   const adjSum = (pool) => pool.filter((t) => t.kind === "adj").reduce((a, t) => a + t.net, 0);
   function summary(list, adj) {
@@ -61,7 +61,7 @@
     let h = "";
     if (any) {
       const K = keepFilter(L, WI), s = summary(K, adj), d = s.net - base.net;
-      h += `<div class="statrow">${box("Netto reale", sg(base.net), cls(base.net))}${box("Netto con la regola", sg(s.net), cls(s.net))}${box("Differenza", sg(d), cls(d))}${box("Operazioni", s.n + " su " + base.n)}${box("Vinte", pc(s.win) + " (prima " + pc(base.win) + ")")}${box("Calo massimo", num(s.dd) + " (prima " + num(base.dd) + ")")}${box("Profit factor", s.pf == null ? "–" : num(s.pf) + " (prima " + (base.pf == null ? "–" : num(base.pf)) + ")")}${box("Dopo tasse", sg(s.net > 0 ? s.net * (1 - TAX) : s.net))}</div>`;
+      h += `<div class="statrow">${box("Netto reale", sg(base.net), cls(base.net), "w_net")}${box("Netto con la regola", sg(s.net), cls(s.net), "w_rule")}${box("Differenza", sg(d), cls(d), "w_diff")}${box("Operazioni", s.n + " su " + base.n, "", "w_ops")}${box("Vinte", pc(s.win) + " (prima " + pc(base.win) + ")", "", "w_win")}${box("Calo massimo", num(s.dd) + " (prima " + num(base.dd) + ")", "", "w_dd")}${box("Profit factor", s.pf == null ? "–" : num(s.pf) + " (prima " + (base.pf == null ? "–" : num(base.pf)) + ")", "", "w_pf")}${box("Dopo tasse", sg(s.net > 0 ? s.net * (1 - TAX) : s.net), "", "w_tax")}</div>`;
     } else h += '<p class="muted small">Scegli una regola qui sopra per vedere la differenza.</p>';
     // prova rapida: quanto pesa ogni giorno e ogni ora sul totale
     const ex = [];
@@ -101,7 +101,8 @@
     const per = new Map(); POOL.forEach((t) => { const s = OP.periodStart(t.ct); per.set(s, (per.get(s) || 0) + t.net); });
     const perList = [...per.entries()].sort((a, b) => b[0] - a[0]);
     const taxP = perList.reduce((a, [, v]) => a + (v > 0 ? v * TAX : 0), 0), totP = perList.reduce((a, [, v]) => a + v, 0);
-    el.innerHTML = `<div class="statrow">${box("Risultato netto totale", sg(totP), cls(totP))}${box("Da accantonare (26% per periodo)", num(taxP), "r")}${box("Dopo tasse", sg(totP - taxP), cls(totP - taxP))}</div>
+    P.set("tax", { totP, taxP });
+    el.innerHTML = `<div class="statrow">${box("Risultato netto totale", sg(totP), cls(totP), "t_net")}${box("Da accantonare (26% per periodo)", num(taxP), "r", "t_acc")}${box("Dopo tasse", sg(totP - taxP), cls(totP - taxP), "t_after")}</div>
       <div class="ctl-label" style="margin-top:10px">Per anno (compensando le perdite tra i periodi)</div>
       ${[...years.entries()].sort((a, b) => b[0] - a[0]).map(([y, v]) => `<div class="sigrow"><div class="sr1"><b>${y}</b><span class="when ${cls(v)}" style="font-weight:700">${sg(v)}</span></div><div class="sr2"><span>Tasse stimate <b>${num(v > 0 ? v * TAX : 0)}</b></span><span>Dopo tasse <b>${sg(v > 0 ? v * (1 - TAX) : v)}</b></span></div></div>`).join("")}
       <div class="ctl-label" style="margin-top:10px">Per periodo (come nel resto dell'app)</div>

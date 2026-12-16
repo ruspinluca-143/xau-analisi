@@ -1,7 +1,7 @@
 /* Ogni riquadro (card) si può chiudere toccando il suo titolo e RESTA chiuso anche dopo aver chiuso e riaperto l'app.
    Lo stato è salvato sul telefono; l'identificativo è schermata + posizione del riquadro (non dipende dal testo del titolo). */
 (function () {
-  const KEY = "xau_collapsed_v2";
+  const KEY = "xau_collapsed_v3"; // v3 (17/12/2026): l'id è il nome del riquadro (data-talk), non più la posizione, perché le schermate sono state divise in sezioni
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* senza: funziona uguale */ } };
@@ -23,7 +23,7 @@
     h.addEventListener("click", toggle);
     h.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
   }
-  document.querySelectorAll(".tab").forEach((tab) => tab.querySelectorAll(".card").forEach((card, i) => setup(card, tab.id + "#" + i)));
+  document.querySelectorAll(".tab").forEach((tab) => tab.querySelectorAll(".card").forEach((card, i) => setup(card, card.dataset.talk || tab.id + "#" + i)));
   // alla riapertura i grafici dei riquadri chiusi non hanno larghezza: li ridisegno appena possibile
   setTimeout(() => window.dispatchEvent(new Event("resize")), 400);
 })();

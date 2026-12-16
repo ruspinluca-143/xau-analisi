@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,
 .round{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(14px)}
 .round svg{width:20px;height:20px;stroke:currentColor}
 .round:hover{background:var(--card2)}
-main{max-width:760px;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right, 0px)) calc(40px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px))}
+main{max-width:760px;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right, 0px)) calc(112px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 h3{margin:0 0 12px;font-size:18px;letter-spacing:-.01em}
 h4{margin:18px 0 8px;font-size:13px;color:var(--muted);font-weight:600}
@@ -184,20 +184,20 @@ button:active{transform:scale(.96);opacity:.85}
 .sr3{display:flex;flex-wrap:wrap;gap:6px}
 
 /* le mie operazioni */
-#tab-op select{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;max-width:100%;flex:1;min-width:0}
-#tab-op textarea{width:100%;box-sizing:border-box;margin:8px 0;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px;font-size:12px}
-#tab-op .stat{min-width:0;flex:1 1 30%;padding:8px 10px}
-#tab-op .stat b{font-size:15px}
-#tab-op h3{margin:0 0 6px;font-size:16px}
-#tab-op .card>p.small{font-size:11.5px;line-height:1.4}
-#tab-op .sr1 .when.g{color:var(--green)}#tab-op .sr1 .when.r{color:var(--red)}
+.tab select{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;max-width:100%;flex:1;min-width:0}
+.tab textarea{width:100%;box-sizing:border-box;margin:8px 0;background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px;font-size:12px}
+.tab .stat{min-width:0;flex:1 1 30%;padding:8px 10px}
+.tab .stat b{font-size:15px}
+.tab h3{margin:0 0 6px;font-size:16px}
+.tab .card>p.small{font-size:11.5px;line-height:1.4}
+.tab .sr1 .when.g{color:var(--green)}.tab .sr1 .when.r{color:var(--red)}
 .bottom button{font-size:10.5px;padding:6px 2px}
 /* barre Prezzo/R e BUY/SHORT sopra i grafici: più aria sotto, anche quando vanno a capo */
 .segbar{flex-wrap:wrap;row-gap:10px;margin-bottom:16px}
 .segbar>.row.gap{flex-wrap:wrap;row-gap:8px}
 
 /* "Carica file" centrato come gli altri pulsanti */
-#tab-op label.btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;text-align:center}
+.tab label.btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;line-height:1;text-align:center}
 /* riquadri richiudibili */
 .colltitle{cursor:pointer;user-select:none;-webkit-user-select:none}
 .colltitle .chev{display:inline-block;margin-left:8px;font-size:.85em;opacity:.55;transition:transform .15s ease}
@@ -220,8 +220,8 @@ canvas.cv{cursor:pointer}
 
 /* prospettive lunghe e consiglio sul lotto */
 #opProjSeg{flex-wrap:wrap;border-radius:16px}
-#tab-op input[type=number],#tab-op input[type=text],#tab-op input[type=date]{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;width:110px;max-width:100%}
-#tab-op label.small{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-weight:600}
+.tab input[type=number],.tab input[type=text],.tab input[type=date]{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;font-weight:600;width:110px;max-width:100%}
+.tab label.small{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-weight:600}
 #opProjYearsBox{flex-direction:row!important;align-items:center;gap:8px!important;margin:4px 0}
 #opProjYearsBox[hidden]{display:none!important}
 
@@ -295,3 +295,34 @@ canvas.cv{cursor:pointer}
 #afDim{display:flex;flex-wrap:wrap;gap:4px;max-width:100%;overflow:visible}
 #afDim button{flex:1 1 auto}
 .seg.small{max-width:100%}
+
+
+/* sezioni (barra in basso), giornale e click parlanti (17/12/2026) */
+.bottom button{font-size:10px;padding:6px 0;min-width:0}
+.bottom button span{white-space:nowrap}
+.gio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
+.gio-grid label input{width:100%!important}
+.gio-grid label:first-child input{max-width:100%}
+.tabempty p{margin:0 0 10px}
+.stat.talk{position:relative;cursor:pointer}
+.stat.talk::after{content:"\24D8";position:absolute;top:3px;right:6px;font-size:10px;opacity:.4;pointer-events:none}
+.stat.talk:active{background:var(--card2)}
+.sigrow[data-talk]{cursor:pointer}
+.sigrow[data-talk]:active{background:var(--soft)}
+.sigrow[data-talk] .sr1::after{content:"\24D8";font-size:11px;opacity:.4;margin-left:6px}
+.cardwhy{position:absolute;top:8px;right:10px;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--muted);font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;z-index:2}
+.cardwhy:hover{background:var(--card2);color:var(--ink)}
+.card[data-talk]>h3.colltitle{margin-right:38px}
+.card.collapsed>.cardwhy{display:grid!important}
+.tk{margin:14px 0 0}
+.tk p{margin:4px 0 0;font-size:14px;line-height:1.55}
+.tk b.g,.tk-val b.g{color:var(--green)}.tk b.r,.tk-val b.r{color:var(--red)}
+.tk-val{background:var(--soft);border-radius:16px;padding:10px 14px;margin:6px 0 2px;display:flex;flex-direction:column}
+.tk-val span{font-size:11px;color:var(--muted);font-weight:600}
+.tk-val b{font-size:26px;letter-spacing:-.02em;word-break:break-word}
+.tk-ex{background:rgba(167,139,250,.10);border:1px solid rgba(167,139,250,.28);border-radius:16px;padding:10px 14px}
+.tk-act{margin-top:16px}
+#talkSheet .sheet-card{max-height:88vh}
+.small.muted b.g,.small.muted b.r{font-weight:700}
+@media (max-width:380px){.gio-grid{grid-template-columns:1fr}}
+.stat.talk span{padding-right:12px}
