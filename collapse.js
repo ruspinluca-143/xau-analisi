@@ -1,7 +1,7 @@
 /* Ogni riquadro (card) si può chiudere toccando il suo titolo e RESTA chiuso anche dopo aver chiuso e riaperto l'app.
    Lo stato è salvato sul telefono; l'identificativo è schermata + posizione del riquadro (non dipende dal testo del titolo). */
 (function () {
-  const KEY = "xau_collapsed_v3"; // v3 (17/12/2026): l'id è il nome del riquadro (data-talk), non più la posizione, perché le schermate sono state divise in sezioni
+  const KEY = "xau_collapsed_v3"; // v3 (16/12/2026): l'id è il nome del riquadro (data-talk), non più la posizione, perché le schermate sono state divise in sezioni
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { saved = {}; }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* senza: funziona uguale */ } };

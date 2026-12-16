@@ -114,7 +114,7 @@
       <p class="muted small" id="opProjNote"></p></div>
     <div class="card" data-talk="card:lot" data-need="mt5"><h3>Che lotto usare</h3>
       <p class="muted small">Ti propongo un lotto in base ai soldi che hai e a come hai davvero operato (risultati, perdite peggiori, ritmo).</p>
-      <div class="row gap"><label class="small">Capitale sul conto (€) <input id="opCap" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 7000"></label>
+      <div class="fields"><label class="small">Capitale sul conto (€) <input id="opCap" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 7000"></label>
       <label class="small">Calo massimo accettato <select id="opDdLim"><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option></select></label></div>
       <div id="opLot" style="margin-top:10px"></div></div>
     <div class="card" id="opWhatIfCard" data-talk="card:whatif" data-need="mt5"><h3>E se… (cosa sarebbe cambiato)</h3><div id="opWhatIf"></div></div>
@@ -123,7 +123,7 @@
   <!-- 5. CONTO -->
   <section class="tab" id="tab-conto">
     <div class="card" data-talk="card:mov"><h3>Depositi e prelievi</h3>
-      <div class="row gap" style="align-items:flex-end;flex-wrap:wrap">
+      <div class="fields">
         <label class="small">Tipo <select id="movType"><option value="w">Prelievo</option><option value="d">Deposito</option></select></label>
         <label class="small">Data <input id="movDate" type="date"></label>
         <label class="small">Importo (€) <input id="movAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 500"></label>
@@ -139,7 +139,7 @@
       <div class="row gap" style="margin-top:10px"><button class="btn" id="opExport">Esporta CSV</button><button class="btn" id="opClear">Cancella dati</button></div>
       <div class="ctl-label" style="margin-top:12px">Cancella un intervallo di date</div>
       <p class="muted small">Cancella dal telefono tutte le operazioni chiuse tra le due date (comprese). Prima ti dico quante sono e chiedo conferma; dopo ti dico quante righe sono state cancellate. Non si può annullare: se vuoi, prima usa <b>Esporta CSV</b> o <b>Salva copia di sicurezza</b>.</p>
-      <div class="row gap"><label class="small">Dal <input id="opDelFrom" type="date" style="width:140px"></label><label class="small">Al <input id="opDelTo" type="date" style="width:140px"></label></div>
+      <div class="fields"><label class="small">Dal <input id="opDelFrom" type="date"></label><label class="small">Al <input id="opDelTo" type="date"></label></div>
       <p class="small" id="opDelPreview" aria-live="polite" style="margin:8px 0"></p>
       <div class="row gap"><button class="btn" id="opDelRange" type="button">Cancella queste operazioni</button></div>
       <p class="small" id="opDelMsg" aria-live="polite" style="font-weight:700;margin-top:8px"></p></div>

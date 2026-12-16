@@ -297,10 +297,9 @@ canvas.cv{cursor:pointer}
 .seg.small{max-width:100%}
 
 
-/* sezioni (barra in basso), giornale e click parlanti (17/12/2026) */
+/* sezioni (barra in basso), giornale e click parlanti (16/12/2026) */
 .bottom button{font-size:10px;padding:6px 0;min-width:0}
 .bottom button span{white-space:nowrap}
-.gio-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}
 .gio-grid label input{width:100%!important}
 .gio-grid label:first-child input{max-width:100%}
 .tabempty p{margin:0 0 10px}
@@ -324,5 +323,19 @@ canvas.cv{cursor:pointer}
 .tk-act{margin-top:16px}
 #talkSheet .sheet-card{max-height:88vh}
 .small.muted b.g,.small.muted b.r{font-weight:700}
-@media (max-width:380px){.gio-grid{grid-template-columns:1fr}}
 .stat.talk span{padding-right:12px}
+/* ordine dei campi e dei numeri (16/12/2026): i campi stanno uno sotto l'altro, tutti larghi uguale e allineati a sinistra; le tessere dei numeri sono una griglia (stessa larghezza, anche l'ultima); niente può uscire dal riquadro, neanche su schermi stretti o con testo grande */
+.card{min-width:0;overflow-wrap:break-word}
+.fields,.gio-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;max-width:460px;margin-top:8px}
+.fields>*,.gio-grid>*{min-width:0}
+.tab label.small{min-width:0;max-width:460px}
+.tab label.small input,.tab label.small select{display:block;box-sizing:border-box;width:100%!important;max-width:100%;min-width:0;height:44px;flex:none;margin:0}
+.tab input[type=date]{-webkit-appearance:none;appearance:none;text-align:left;line-height:normal}
+.tab input[type=date]::-webkit-date-and-time-value{text-align:left;min-height:1.2em}
+.fields .btn{width:100%}
+.statrow{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px}
+.statrow .stat{min-width:0}
+.wi-grid{grid-template-columns:minmax(0,1fr);max-width:460px}
+.sr1{flex-wrap:wrap}
+#gioDisc{display:flex;max-width:460px}#gioDisc button{flex:1}
+.statrow:has(.stat:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
