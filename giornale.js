@@ -17,7 +17,7 @@
   const sorted = () => E.slice().sort((a, b) => (a.id < b.id ? -1 : 1));
   const get = (iso) => E.find((e) => e.id === iso) || null;
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(E)); return JSON.parse(localStorage.getItem(KEY) || "[]").length === E.length; } catch (e) { return false; } };
-  const movs = () => { try { const v = JSON.parse(localStorage.getItem(MKEY) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const movs = () => { try { const v = JSON.parse(localStorage.getItem(MKEY) || "[]"); return Array.isArray(v) ? v.filter((m) => m && (m.t === "d" || m.t === "w") && typeof m.amt === "number" && isFinite(m.amt) && typeof m.ts === "number" && isFinite(m.ts)) : []; } catch (e) { return []; } };
   const mt5 = (iso) => { // risultato di MT5 in quel giorno (solo operazioni vere), oppure null
     const T = window.OP ? window.OP.all() : [], k = Math.floor(dayMs(iso) / D), l = T.filter((t) => !t.kind && Math.floor(t.ct / D) === k);
     return l.length ? { n: l.length, net: l.reduce((a, t) => a + t.net, 0) } : null;

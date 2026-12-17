@@ -5,8 +5,9 @@
    deve avere il suo testo qui sotto: lo controlla un test. */
 (function () {
   const REG = {}, DYN = {};
-  const num = (x, d = 2) => (x == null || isNaN(x) ? "–" : Number(x).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
-  const sg = (x, d = 2) => (x > 0 ? "+" : "") + num(x, d);
+  const zero = (x, d) => (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : Number(x)); // un valore che a video diventa «0,00» è zero: niente «-0,00» né «+0,00»
+  const num = (x, d = 2) => (x == null || isNaN(x) ? "–" : zero(x, d).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const sg = (x, d = 2) => (zero(x, d) > 0 ? "+" : "") + num(x, d);
   const pc = (x, d = 0) => (x == null || isNaN(x) ? "–" : num(x * 100, d) + "%");
   const cl = (x) => (x > 0 ? "g" : x < 0 ? "r" : "");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

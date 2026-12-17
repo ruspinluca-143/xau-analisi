@@ -2,8 +2,9 @@
    Solo analisi dei risultati passati: nessun consiglio operativo. Usa i dati già caricati in Operazioni (restano sul telefono). */
 (function () {
   const $ = (s) => document.querySelector(s);
-  const num = (x, d = 2) => (x == null || isNaN(x) ? "–" : Number(x).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
-  const sg = (x) => (x > 0 ? "+" : "") + num(x);
+  const zero = (x, d) => (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : Number(x)); // un valore che a video diventa «0,00» è zero: niente «-0,00» né «+0,00»
+  const num = (x, d = 2) => (x == null || isNaN(x) ? "–" : zero(x, d).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const sg = (x, d = 2) => (zero(x, d) > 0 ? "+" : "") + num(x, d);
   const cls = (x) => (x > 0 ? "g" : x < 0 ? "r" : "");
   const pc = (x, d = 0) => (x == null ? "–" : (x * 100).toFixed(d).replace(".", ",") + "%");
   const GIORNI = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"], TAX = 0.26;

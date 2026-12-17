@@ -5,13 +5,21 @@
   const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
   const GIORNI = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
   let T = [], view = { period: "all", sym: "all", horizon: "1" };
+  /* OKDATI-INIZIO */
+  // Quello che si legge dalla memoria del telefono si controlla: un elemento vuoto o senza data/risultato numerici (memoria toccata a mano) si ignora, non rompe le schede.
+  const fin = (x) => typeof x === "number" && isFinite(x);
+  const okTrade = (t) => !!t && typeof t === "object" && fin(t.ct) && fin(t.net);
+  const okMov = (m) => !!m && typeof m === "object" && (m.t === "d" || m.t === "w") && fin(m.amt) && m.amt > 0 && fin(m.ts) && m.id != null;
+  const fixTrade = (t) => (fin(t.ot) ? t : Object.assign({}, t, { ot: t.ct })); // senza apertura valida si usa la chiusura (come fa il ripristino da copia)
+  /* OKDATI-FINE */
   try { T = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { T = []; }
-  T = Array.isArray(T) ? T.filter((t) => t && typeof t === "object").sort((a, b) => a.ct - b.ct) : []; // sempre in ordine di chiusura, anche se i dati arrivano da una copia
+  T = Array.isArray(T) ? T.filter(okTrade).map(fixTrade).sort((a, b) => a.ct - b.ct) : []; // sempre in ordine di chiusura, anche se i dati arrivano da una copia
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); return true; } catch (e) { return false; } }; // chi chiama controlla il risultato: un messaggio verde non deve coprire un errore
   const FULL = "Memoria piena o bloccata: la modifica NON è stata salvata su questo telefono. Salva una copia di sicurezza (sezione Conto), libera spazio e riprova.";
   const TAX = 0.26, afterTax = (v) => (v > 0 ? v * (1 - TAX) : v); // stima: 26% sul guadagno netto positivo
-  const num = (x, d = 2) => (x == null || isNaN(x) ? "–" : (Number(x) + 0).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
-  const sg = (x) => (x > 0 ? "+" : "") + num(x);
+  const zero = (x, d) => (Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : Number(x)); // un valore che a video diventa «0,00» è zero: niente «-0,00» né «+0,00»
+  const num = (x, d = 2) => (x == null || isNaN(x) ? "–" : zero(x, d).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
+  const sg = (x, d = 2) => (zero(x, d) > 0 ? "+" : "") + num(x, d);
   const cls = (x) => (x > 0 ? "g" : x < 0 ? "r" : "");
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const P = window.Parla, box = P.box, B = P.B; // box(etichetta, valore, colore, id): tessera di statistica che, toccata, spiega da dove viene (testi in parla.js)
@@ -142,6 +150,7 @@
     const el = document.querySelector("#opCount"); if (!el) return;
     let stored = [];
     try { stored = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { el.textContent = "Memoria del browser non leggibile."; el.style.color = "var(--red)"; return; }
+    stored = Array.isArray(stored) ? stored.filter(okTrade).sort((a, b) => a.ct - b.ct) : []; // si contano solo le operazioni valide, le stesse che usa l'app
     const real = stored.filter((t) => !t.kind), prov = stored.filter((t) => t.src === "video" && !t.kind).length;
     const range = real.length ? ` dal ${dd(real[0].ct)} al ${dd(real[real.length - 1].ct)}` : "";
     el.textContent = `Salvate su questo telefono: ${real.length} operazioni${range}` + (prov ? ` (di cui ${prov} provvisorie da video)` : "") + (persisted === false ? " · memoria non protetta: il browser potrebbe cancellarla" : persisted === true ? " · memoria protetta" : "");
@@ -331,7 +340,7 @@
   const MKEY = "xau_movimenti_v1";
   let MOV = [];
   try { MOV = JSON.parse(localStorage.getItem(MKEY) || "[]"); } catch (e) { MOV = []; }
-  if (!Array.isArray(MOV)) MOV = [];
+  MOV = Array.isArray(MOV) ? MOV.filter(okMov) : [];
   const saveMov = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOV)); return true; } catch (e) { return false; } };
   const dmy = (ms) => { const d = new Date(ms); return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`; };
   function capitalEst() {
