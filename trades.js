@@ -6,7 +6,9 @@
   const GIORNI = ["Dom", "Lun", "Mar", "Mer", "Gio", "Ven", "Sab"];
   let T = [], view = { period: "all", sym: "all", horizon: "1" };
   try { T = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { T = []; }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) { msg("Memoria piena: non riesco a salvare.", true); } };
+  T = Array.isArray(T) ? T.filter((t) => t && typeof t === "object").sort((a, b) => a.ct - b.ct) : []; // sempre in ordine di chiusura, anche se i dati arrivano da una copia
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); return true; } catch (e) { return false; } }; // chi chiama controlla il risultato: un messaggio verde non deve coprire un errore
+  const FULL = "Memoria piena o bloccata: la modifica NON è stata salvata su questo telefono. Salva una copia di sicurezza (sezione Conto), libera spazio e riprova.";
   const TAX = 0.26, afterTax = (v) => (v > 0 ? v * (1 - TAX) : v); // stima: 26% sul guadagno netto positivo
   const num = (x, d = 2) => (x == null || isNaN(x) ? "–" : (Number(x) + 0).toLocaleString("it-IT", { minimumFractionDigits: d, maximumFractionDigits: d }));
   const sg = (x) => (x > 0 ? "+" : "") + num(x);
@@ -122,9 +124,10 @@
       const keep = T.filter((t) => !(t.src === "video" && day(t.ct) >= lo && day(t.ct) <= hi));
       tolte = T.length - keep.length; T = keep;
     }
-    const have = new Map(T.map((t) => [t.id, t])); let nuove = 0;
+    const prevT = T, have = new Map(T.map((t) => [t.id, t])); let nuove = 0;
     r.trades.forEach((t) => { if (!have.has(t.id)) { nuove++; have.set(t.id, t); } }); // le operazioni già salvate non si toccano
-    T = [...have.values()].sort((a, b) => a.ct - b.ct); save();
+    T = [...have.values()].sort((a, b) => a.ct - b.ct);
+    if (!save()) { T = prevT; msg(FULL, true); return render(); }
     msg(`Letto: ${r.trades.length} operazioni, di cui ${nuove} nuove (le altre c'erano già).` + (tolte ? ` Sostituite ${tolte} righe provvisorie con i dati veri.` : ""));
     render();
   }
@@ -323,7 +326,8 @@
   const MKEY = "xau_movimenti_v1";
   let MOV = [];
   try { MOV = JSON.parse(localStorage.getItem(MKEY) || "[]"); } catch (e) { MOV = []; }
-  const saveMov = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOV)); } catch (e) { msg("Memoria piena: non riesco a salvare.", true); } };
+  if (!Array.isArray(MOV)) MOV = [];
+  const saveMov = () => { try { localStorage.setItem(MKEY, JSON.stringify(MOV)); return true; } catch (e) { return false; } };
   const dmy = (ms) => { const d = new Date(ms); return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`; };
   function capitalEst() {
     const dep = MOV.filter((m) => m.t === "d").reduce((a, m) => a + m.amt, 0), wd = MOV.filter((m) => m.t === "w").reduce((a, m) => a + m.amt, 0);
@@ -337,7 +341,7 @@
       ? box("Depositi", num(e.dep, 2), "", "m_dep") + box("Prelievi", num(e.wd, 2), e.wd ? "r" : "", "m_wd") + box("Risultato delle operazioni", sg(e.net), cls(e.net), "m_res") + box("Capitale stimato oggi", num(e.cap, 2), e.cap >= 0 ? "g" : "r", "m_cap")
       : '<p class="muted small">Segna qui i soldi che metti sul conto (deposito) e quelli che tiri fuori (prelievo): il capitale si calcola da solo e lo usano il consiglio sul lotto e le prospettive. Il credito o bonus del broker non è capitale: non segnarlo.</p>';
     ls.innerHTML = [...MOV].sort((a, b) => b.ts - a.ts).map((m) => `<div class="sigrow" data-talk="mov:${esc(m.id)}" role="button" tabindex="0"><div class="sr1"><b>${m.t === "w" ? "Prelievo" : "Deposito"}</b><span>${dmy(m.ts)}</span><span class="when ${m.t === "w" ? "r" : "g"}" style="font-weight:700">${m.t === "w" ? "−" : "+"}${num(m.amt, 2)}</span><button class="btn" data-del="${esc(m.id)}" style="margin-left:8px;height:30px;padding:0 10px;font-size:12px">Elimina</button></div></div>`).join("");
-    ls.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { if (confirm("Elimino questo movimento?")) { MOV = MOV.filter((m) => m.id !== b.dataset.del); saveMov(); movMsg("Movimento eliminato. Il capitale stimato è stato ricalcolato."); render(); } }));
+    ls.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => { if (confirm("Elimino questo movimento?")) { const prevM = MOV; MOV = MOV.filter((m) => m.id !== b.dataset.del); if (!saveMov()) { MOV = prevM; return movMsg(FULL, true); } movMsg("Movimento eliminato. Il capitale stimato è stato ricalcolato."); render(); } }));
   }
   const movMsg = (t, bad) => { const el = document.querySelector("#movMsg"); if (el) { el.textContent = t; el.style.color = bad ? "var(--red)" : "var(--green)"; } };
   function addMovement() {
@@ -346,7 +350,8 @@
     if (!(a > 0)) return movMsg("Scrivi l'importo in euro (maggiore di zero).", true);
     if (!d) return movMsg("Scegli la data.", true);
     MOV.push({ id: String(Date.now()) + Math.floor(Math.random() * 1000), t, ts: Date.parse(d + "T12:00:00Z"), amt: Math.round(a * 100) / 100 });
-    saveMov(); document.querySelector("#movAmt").value = "";
+    if (!saveMov()) { MOV.pop(); return movMsg(FULL, true); }
+    document.querySelector("#movAmt").value = "";
     movMsg(`${t === "w" ? "Prelievo" : "Deposito"} di ${num(a, 2)} segnato. Statistiche, capitale e consiglio sul lotto sono aggiornati.`);
     render();
   }
@@ -731,7 +736,7 @@
       t: (w ? "Prelievo" : "Deposito") + " del " + dmy(m.ts), v: (w ? "−" : "+") + num(m.amt), vl: "Importo", cosa: w ? "Soldi che hai tolto dal conto." : "Soldi che hai messo sul conto.",
       come: `Il capitale stimato = depositi − prelievi + risultato delle operazioni. Questo movimento ${w ? "toglie" : "aggiunge"} ${num(m.amt)} al capitale.`, dati: "Lo hai segnato tu, a mano, nella sezione Conto.", perche: "Il capitale serve a calcolare il rendimento in percentuale, il consiglio sul lotto e le prospettive.",
       ex: `Capitale stimato oggi: ${B(num(e.cap), e.cap >= 0 ? "g" : "r")} (depositi ${num(e.dep)} − prelievi ${num(e.wd)} + operazioni ${sg(e.net)}). Senza questo movimento sarebbe ${num(e.cap + (w ? m.amt : -m.amt))}.`,
-      actions: [{ label: "Elimina questo movimento", fn: () => { if (!confirm("Elimino questo movimento?")) return; MOV = MOV.filter((x) => x.id !== id); saveMov(); movMsg("Movimento eliminato. Il capitale stimato è stato ricalcolato."); render(); } }],
+      actions: [{ label: "Elimina questo movimento", fn: () => { if (!confirm("Elimino questo movimento?")) return; const prevM = MOV; MOV = MOV.filter((x) => x.id !== id); if (!saveMov()) { MOV = prevM; return movMsg(FULL, true); } movMsg("Movimento eliminato. Il capitale stimato è stato ricalcolato."); render(); } }],
     };
   });
   P.dyn("dir", (d) => {
@@ -781,7 +786,8 @@
     if (!s.rows.length) return say(`Non ho cancellato niente (0 righe): dal ${ddy(s.a)} al ${ddy(s.b)} non c'è nessuna operazione.`, true);
     if (!confirm(`Cancello ${delWhat(s)} chiuse dal ${ddy(s.a)} al ${ddy(s.b)} (estremi compresi)? Non si può annullare.`)) return say("Annullato: non ho cancellato niente (0 righe).", false);
     const before = T.length, gone = new Set(s.rows);
-    T = T.filter((t) => !gone.has(t)); save();
+    const prevT = T; T = T.filter((t) => !gone.has(t));
+    if (!save()) { T = prevT; return say(FULL, true); }
     const removed = before - T.length;
     let stored = -1; try { stored = JSON.parse(localStorage.getItem(KEY) || "[]").length; } catch (e) { stored = -1; }
     if (stored !== T.length) { say(`Attenzione: le ho tolte dalla pagina (${removed} righe) ma il telefono non ha salvato la modifica: riprova prima di chiudere l'app.`, true); return render(); }
@@ -791,6 +797,7 @@
   }
   function init() {
     const f = document.querySelector("#opFile"); if (!f) return;
+    const fbtn = document.querySelector("#opFileBtn"); if (fbtn) fbtn.onclick = () => f.click(); // pulsante vero (raggiungibile da tastiera) che apre la scelta del file
     buildProjSeg();
     const dFr = document.querySelector("#opDelFrom"), dTo = document.querySelector("#opDelTo"), dBt = document.querySelector("#opDelRange");
     if (dFr && dTo && dBt) { dFr.onchange = dTo.onchange = dFr.oninput = dTo.oninput = delPreview; dBt.onclick = delRange; }
@@ -810,7 +817,7 @@
     const pm = document.querySelector("#opPerMore"); if (pm) pm.onclick = () => { view.allPer = !view.allPer; render(); };
     document.querySelectorAll(".selSym").forEach((el) => { el.onchange = (e) => { view.sym = e.target.value; render(); }; });
     const ga = document.querySelector("#opGoalAmt"); if (ga) { ga.oninput = () => { GOAL.amt = ga.value; saveGoal(); render(); }; ga.onchange = () => { const m = document.querySelector("#opGoalMsg"); if (m) m.textContent = XAUnum.euro(ga.value).err; }; }
-    document.querySelector("#opClear").onclick = () => { if (confirm("Cancello tutte le operazioni salvate su questo telefono?")) { T = []; save(); view = { period: "all", sym: "all", horizon: "1" }; const dm = document.querySelector("#opDelMsg"); if (dm) { dm.textContent = "Tutte le operazioni sono state cancellate da questo telefono. Il giornale, i depositi e i prelievi non sono stati toccati."; dm.style.color = "var(--green)"; } msg("Dati cancellati."); render(); } };
+    document.querySelector("#opClear").onclick = () => { if (confirm("Cancello tutte le operazioni salvate su questo telefono?")) { const prevT = T; T = []; if (!save()) { T = prevT; return msg(FULL, true); } view = { period: "all", sym: "all", horizon: "1" }; const dm = document.querySelector("#opDelMsg"); if (dm) { dm.textContent = "Tutte le operazioni sono state cancellate da questo telefono. Il giornale, i depositi e i prelievi non sono stati toccati."; dm.style.color = "var(--green)"; } msg("Dati cancellati."); render(); } };
     document.querySelector("#opExport").onclick = () => {
       const f2 = (ms) => { const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return `${d.getUTCFullYear()}.${z(d.getUTCMonth() + 1)}.${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}`; };
       // stesso formato che l'importazione sa leggere: serve per portare i dati su un altro telefono senza duplicati

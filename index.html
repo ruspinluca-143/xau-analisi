@@ -51,7 +51,7 @@
     <div class="card" data-talk="card:upload">
       <h3>Le mie operazioni (MetaTrader 5)</h3>
       <p class="muted small">Carica il rapporto di MT5 (Cronologia → tasto destro → Rapporto → HTML o CSV) ogni settimana o mese: le operazioni già caricate non si duplicano. Periodi dal 9 all'8 del mese dopo. <b>I dati restano solo su questo telefono</b>: non vanno mai sul sito.</p>
-      <div class="row gap"><label class="btn primary" for="opFile" style="cursor:pointer">Carica file</label><input type="file" id="opFile" accept=".html,.htm,.csv,.tsv,.txt" multiple hidden><button class="btn" id="opPasteBtn">Incolla testo</button></div>
+      <div class="row gap"><button class="btn primary" type="button" id="opFileBtn">Carica file</button><input type="file" id="opFile" accept=".html,.htm,.csv,.tsv,.txt" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" aria-hidden="true"><button class="btn" id="opPasteBtn">Incolla testo</button></div>
       <div id="opPasteBox" hidden><textarea id="opText" aria-label="Testo copiato da MT5" rows="5" placeholder="Incolla qui le righe copiate da MT5 (con l'intestazione delle colonne)"></textarea><button class="btn primary" id="opImport">Importa</button></div>
       <p class="small" id="opMsg" aria-live="polite"></p>
       <p class="small" id="opCount" style="font-weight:700"></p>
@@ -147,7 +147,7 @@
       <p class="small" id="opDelMsg" aria-live="polite" style="font-weight:700;margin-top:8px"></p></div>
     <div class="card" data-talk="card:bk"><h3>Copia di sicurezza</h3>
       <p class="muted small">I tuoi dati stanno solo su questo telefono. Salva ogni tanto un file di copia (operazioni, giornale, depositi e prelievi, impostazioni) e tienilo fuori dal telefono. Il ripristino <b>unisce</b> i dati: non cancella e non sovrascrive quelli già presenti.</p>
-      <div class="row gap"><button class="btn" id="bkSave" type="button">Salva copia di sicurezza</button><label class="btn" for="bkFile" style="cursor:pointer">Ripristina da copia</label><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
+      <div class="row gap"><button class="btn" id="bkSave" type="button">Salva copia di sicurezza</button><button class="btn" type="button" id="bkFileBtn">Ripristina da copia</button><input type="file" id="bkFile" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" tabindex="-1" aria-hidden="true"></div>
       <p class="small" id="bkNote" aria-live="polite"></p></div>
   </section>
 

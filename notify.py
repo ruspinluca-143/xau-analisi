@@ -59,14 +59,21 @@ def load_log():
         return []
 
 
+def atomic_dump(path, obj, **kw):
+    """Scrive il file JSON in un file temporaneo e poi lo sostituisce di colpo: un'interruzione a metà non lascia un file tagliato."""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(obj, fh, **kw)
+    os.replace(tmp, path)
+
+
 def save_log(items, urgent=False):
     cut = time.time() - KEEP_DAYS * 86400
     items = [x for x in items if x["entry_ts"] > cut][-1500:]
     d = os.path.dirname(LOG_FILE)
     if d:
         os.makedirs(d, exist_ok=True)
-    with open(LOG_FILE, "w", encoding="utf-8") as fh:
-        json.dump(items, fh, ensure_ascii=False, separators=(",", ":"))
+    atomic_dump(LOG_FILE, items, ensure_ascii=False, separators=(",", ":"))
     PS.push(LOG_FILE, "log.json", min_gap=0 if urgent else 600)  # senza fretta una copia ogni 10 minuti al massimo (non un salvataggio a ogni controllo)
 
 
@@ -194,8 +201,7 @@ def record(title, ok, err=""):
     EVENTS.append({"t": int(time.time()), "title": str(title)[:90], "ok": bool(ok), "err": str(err)[:120]})
     del EVENTS[:-40]
     try:
-        with open(EVENTS_FILE, "w", encoding="utf-8") as fh:
-            json.dump(EVENTS, fh, ensure_ascii=False, separators=(",", ":"))
+        atomic_dump(EVENTS_FILE, EVENTS, ensure_ascii=False, separators=(",", ":"))
         PS.push(EVENTS_FILE, "events.json", min_gap=120)
     except OSError:
         pass
@@ -421,8 +427,7 @@ def _save_rem(d):
     cut = time.time() - 3 * 86400
     d = {k: v for k, v in d.items() if v > cut}
     try:
-        with open(REM_FILE, "w", encoding="utf-8") as fh:
-            json.dump(d, fh)
+        atomic_dump(REM_FILE, d)
         PS.push(REM_FILE, "reminders.json", min_gap=0)
     except OSError:
         pass
@@ -503,8 +508,7 @@ def prefs():
 def save_prefs(tfs, evening, min_target=None):
     d = {"tfs": [t for t in E.TF_ORDER if t in (tfs or [])], "evening": bool(evening),
          "min_target": max(0.0, min(95.0, float(prefs()["min_target"] if min_target is None else min_target)))}
-    with open(PREFS_FILE, "w", encoding="utf-8") as fh:
-        json.dump(d, fh)
+    atomic_dump(PREFS_FILE, d)
     PS.push(PREFS_FILE, "prefs.json", min_gap=0)
     return d
 

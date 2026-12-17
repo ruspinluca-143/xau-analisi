@@ -379,6 +379,8 @@ def api_tick(q):
         pass
     with TICK_LOCK:
         now = time.time()
+        if TICK["running"] and now - TICK["last"] > 180:  # un controllo appeso (rete bloccata) non deve fermare i promemoria fino al riavvio
+            TICK["running"], TICK["result"] = False, ["controllo precedente bloccato: riparto"]
         if TICK["running"] or now - TICK["last"] < 45:
             return {"ok": True, "skipped": True, "last": TICK["result"]}
         TICK["running"], TICK["last"] = True, now
@@ -661,8 +663,32 @@ MIME = {".html": "text/html; charset=utf-8", ".js": "application/javascript; cha
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 15  # secondi: una connessione che resta a metà non tiene occupato un thread per sempre
+    server_version = "XAU"
+    sys_version = ""  # non dire quale versione di Python gira
+
     def log_message(self, fmt, *args):  # silenzioso
         pass
+
+    def version_string(self):
+        return "XAU"
+
+    def send_error(self, code, message=None, explain=None):
+        """Anche gli errori generati dalla libreria (metodo non ammesso, richiesta storta) escono con le intestazioni di sicurezza e senza dettagli."""
+        body = b"Richiesta non accettata."
+        try:
+            self.send_response(code)
+            self._sec()
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Connection", "close")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            if getattr(self, "command", "") != "HEAD":
+                self.wfile.write(body)
+        except OSError:
+            pass
+        self.close_connection = True
 
     def _ip(self):
         fwd = self.headers.get("X-Forwarded-For", "")
@@ -693,11 +719,14 @@ class Handler(BaseHTTPRequestHandler):
     def _sec(self):
         """Intestazioni di sicurezza: niente script o risorse da altri siti, niente pagina dentro frame altrui, niente indovinare il tipo di file."""
         self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-                         "connect-src 'self' https://raw.githubusercontent.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+                         "connect-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+        h = getattr(self, "headers", None)
+        if h is not None and h.get("X-Forwarded-Proto", "") == "https":  # solo se davanti c'è il proxy https (Render)
+            self.send_header("Strict-Transport-Security", "max-age=15552000")
 
     def _send(self, code, body, ctype):
         self.send_response(code)
@@ -722,7 +751,8 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 self._json(200, ROUTES[u.path](parse_qs(u.query)))
             except ValueError as exc:
-                self._json(400, {"error": str(exc)})
+                print("richiesta non valida %s: %s" % (u.path, exc))  # il dettaglio resta nei log del server
+                self._json(400, {"error": "Richiesta non valida."})
             except Exception as exc:  # noqa: BLE001
                 print("errore %s: %s" % (u.path, exc))  # il dettaglio resta nei log del server, non va al visitatore
                 self._json(500, {"error": "Errore temporaneo del server o dei dati: riprova tra poco."})
@@ -752,13 +782,18 @@ class Handler(BaseHTTPRequestHandler):
             self._send(404, b"Non trovato", "text/plain; charset=utf-8")
             return
         try:
-            n = int(self.headers.get("Content-Length", "0"))
-            if n > 400000:
-                raise ValueError("richiesta troppo grande")
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                n = -1
+            if n < 0 or n > 400000:  # niente lunghezze negative (aggiravano il tetto) né richieste enormi
+                self.close_connection = True
+                return self._json(400, {"error": "Richiesta non valida o troppo grande."})
             body = json.loads(self.rfile.read(n) or b"{}")
             self._json(200, fn(body))
-        except ValueError as exc:  # richiesta non valida (anche JSON malformato): il messaggio è scritto da noi
-            self._json(400, {"error": str(exc)})
+        except ValueError as exc:  # richiesta non valida (anche JSON malformato)
+            print("richiesta non valida POST %s: %s" % (self.path, exc))
+            self._json(400, {"error": "Richiesta non valida."})
         except Exception as exc:  # noqa: BLE001
             print("errore POST %s: %s" % (self.path, exc))  # il dettaglio resta nei log del server
             self._json(500, {"error": "Errore temporaneo del server: riprova tra poco."})
