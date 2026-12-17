@@ -11,9 +11,17 @@
   function warn() {
     const w = $("#bkWarn"); if (!w) return;
     const n = read("xau_trades_v1", []).length + read("xau_giornale_v1", []).length, ts = Number(localStorage.getItem("xau_backup_ts")) || 0, days = ts ? Math.floor((Date.now() - ts) / 86400000) : null;
-    if (n < 1 || (ts && days < 14)) { w.hidden = true; return; }
+    if (n < 1 || (ts && days < 7)) { w.hidden = true; return; } // dopo 7 giorni: iPhone può cancellare i dati dei siti non usati, meglio avere una copia fresca
     w.hidden = false;
     w.textContent = ts ? "L'ultima copia di sicurezza è di " + days + " giorni fa: salvane una nuova (sezione Conto → Copia di sicurezza)." : "Non hai ancora una copia di sicurezza dei tuoi dati: salvala (sezione Conto → Copia di sicurezza). Se cancelli i dati del browser li perdi.";
+  }
+  /* suggerimento: l'app sulla schermata Home è protetta meglio dalla pulizia automatica di Safari */
+  function home() {
+    const h = $("#bkHome"); if (!h) return;
+    const inst = (typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches) || (typeof navigator !== "undefined" && navigator.standalone === true);
+    let visto = false; try { visto = localStorage.getItem("xau_home_ok") === "1"; } catch (e) { /* senza: lo mostro */ }
+    const n = read("xau_trades_v1", []).length + read("xau_giornale_v1", []).length;
+    h.hidden = inst || visto || n < 1;
   }
   function save() {
     const data = {};
@@ -109,6 +117,8 @@
   }
   const b = $("#bkSave"), f = $("#bkFile");
   if (b) b.onclick = save;
+  const ho = $("#bkHomeOk"); if (ho) ho.onclick = () => { try { localStorage.setItem("xau_home_ok", "1"); } catch (e) { /* senza: tornerà a comparire */ } home(); };
+  home();
   const fb = $("#bkFileBtn"); if (fb && f) fb.onclick = () => f.click(); // pulsante vero (raggiungibile da tastiera) che apre la scelta del file
   if (f) f.onchange = () => { if (f.files[0]) restore(f.files[0]); f.value = ""; };
   warn();

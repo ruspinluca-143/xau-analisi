@@ -62,15 +62,20 @@
   }
   function parseTime(s) {
     if (!s) return NaN;
+    const mk = (y, mo, d, h, mi, se) => { // la data deve esistere davvero: «11/25/2026» (mese 25) non si «riporta» al 2028, si rifiuta
+      if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 23 || mi > 59 || se > 59) return NaN;
+      const t = Date.UTC(y, mo - 1, d, h, mi, se), x = new Date(t);
+      return x.getUTCMonth() === mo - 1 && x.getUTCDate() === d ? t : NaN;
+    };
     let m = String(s).trim().match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-    if (m) return Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +(m[6] || 0));
+    if (m) return mk(+m[1], +m[2], +m[3], +m[4], +m[5], +(m[6] || 0));
     m = String(s).trim().match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-    if (m) return Date.UTC(+m[3], m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0));
+    if (m) return mk(+m[3], +m[2], +m[1], +m[4], +m[5], +(m[6] || 0));
     return NaN;
   }
   function parseReport(text) {
     const rows = toRows(text), out = [];
-    let hi = -1, hdr = null;
+    let hi = -1, hdr = null, bad = 0; // bad = righe di operazioni scartate perché la data non è valida
     for (let i = 0; i < rows.length; i++) {
       const n = rows[i].map(norm);
       if (idxs(n, H.profit).length && idxs(n, H.sym).length && idxs(n, H.type).length) { hi = i; hdr = n; break; }
@@ -106,13 +111,13 @@
         if (T_.length < 2 || P_.length < 2) continue;
         ot = parseTime(c[T_[0]]); ct = parseTime(c[T_[1]]); op = parseNum(c[P_[0]]); cp = parseNum(c[P_[1]]);
       }
-      if (isNaN(ct)) continue;
+      if (isNaN(ct)) { bad++; continue; }
       const cm = comm != null ? parseNum(c[comm]) || 0 : 0, sw = swp != null ? parseNum(c[swp]) || 0 : 0;
       const sy = String(c[sym] || "").toUpperCase();
       const id = (pos != null && c[pos] ? sy + "#" + c[pos] : sy + "|" + ot + "|" + ct + "|" + dir + "|" + (vol != null ? c[vol] : ""));
       out.push({ id, sym: sy, dir, vol: vol != null ? parseNum(c[vol]) : null, ot: isNaN(ot) ? ct : ot, ct, op, cp, comm: cm, swap: sw, profit, net: profit + cm + sw, src: prov ? "video" : undefined });
     }
-    return { trades: out, error: out.length ? "" : "Ho trovato le colonne ma nessuna operazione chiusa." };
+    return { trades: out, bad, error: out.length ? "" : bad ? `Non ho importato niente: ${bad} ${bad === 1 ? "riga ha" : "righe hanno"} una data non valida (servono anno.mese.giorno, per esempio 2026.12.02, oppure giorno/mese/anno).` : "Ho trovato le colonne ma nessuna operazione chiusa." };
   }
   function importText(text) {
     const r = parseReport(text);
@@ -128,7 +133,7 @@
     r.trades.forEach((t) => { if (!have.has(t.id)) { nuove++; have.set(t.id, t); } }); // le operazioni già salvate non si toccano
     T = [...have.values()].sort((a, b) => a.ct - b.ct);
     if (!save()) { T = prevT; msg(FULL, true); return render(); }
-    msg(`Letto: ${r.trades.length} operazioni, di cui ${nuove} nuove (le altre c'erano già).` + (tolte ? ` Sostituite ${tolte} righe provvisorie con i dati veri.` : ""));
+    msg(`Letto: ${r.trades.length} operazioni, di cui ${nuove} nuove (le altre c'erano già).` + (r.bad ? ` Scartate ${r.bad} ${r.bad === 1 ? "riga" : "righe"} con data non valida.` : "") + (tolte ? ` Sostituite ${tolte} righe provvisorie con i dati veri.` : ""));
     render();
   }
   /* contatore: quante operazioni sono davvero salvate in questo browser (riletto dalla memoria, non da quello che è in pagina) */
