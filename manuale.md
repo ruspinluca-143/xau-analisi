@@ -1,9 +1,10 @@
 # Manuale d'uso — XAU Analisi
 
-Questo manuale spiega come si usa l'app. Si aggiorna a ogni modifica: la sezione "Novità" in alto dice cosa è cambiato e quando. Ultimo aggiornamento: 16/12/2026.
+Questo manuale spiega come si usa l'app. Si aggiorna a ogni modifica: la sezione "Novità" in alto dice cosa è cambiato e quando. Ultimo aggiornamento: 17/12/2026.
 
 ## Novità (ultime modifiche)
 
+- **17/12/2026** — **Gli importi con il punto delle migliaia ora si leggono giusti.** Nel giornale (risultato, saldo), in depositi e prelievi, nel capitale e nell'obiettivo puoi scrivere **1250**, **1250,50**, **1.250,50** o **1 250,50**: l'app capisce. Se scrivi una cosa **ambigua** come **7.250** o **7,250** (può essere 7250 oppure 7,25) l'app **non indovina**: ti dice «non è chiaro» e non salva finché non scrivi **7250** (senza punto) oppure **7,25** (con la virgola). Prima «7.250» veniva letto come 7,25 senza avvisare, e «1.250,50» nei movimenti come 1,25. Se scrivi lettere o altri segni dice «Non capisco…». In più il server non risponde più alle richieste che l'app non usa (prova dei messaggi, preferenze, dati dei segnali): da fuori restano solo il controllo ogni minuto, uno stato minimo del promemoria delle 7:00 (solo orari, senza testi) e il controllo di salute. Per te non cambia nulla: i dati restano sul telefono.
 - **16/12/2026** — **Riquadri e campi in ordine.** In tutte le sezioni (Giorno, Statistiche, Grafici, Previsioni, Conto) i campi da compilare (data, risultato, saldo, importo, lotto, intervallo di date…) stanno **uno sotto l'altro**, tutti larghi uguale e allineati a sinistra, e non escono più dal riquadro, nemmeno su un telefono stretto o con il testo ingrandito. I riquadri dei numeri sono una griglia ordinata: stessa larghezza anche l'ultimo (quattro numeri fanno un quadrato 2×2) e la riga dei depositi e prelievi va a capo invece di uscire dal bordo. Il voto di disciplina è largo come i campi.
 - **16/12/2026** — **L'app ora ha cinque sezioni** (barra in basso): **Giorno · Statistiche · Grafici · Previsioni · Conto**. In **Giorno** scrivi ogni sera i tuoi numeri (risultato, saldo, operazioni, un voto di disciplina, una nota) e carichi il rapporto di MT5. **Statistiche** ha 7 numeri nuovi, più personali ("I tuoi numeri in più"). **Grafici** ha 4 grafici nuovi (calo dal massimo, distribuzione dei risultati, il mio saldo, risultato e disciplina). **Previsioni** ha il nuovo **Obiettivo del periodo**. **Conto** raccoglie depositi e prelievi, riepilogo fiscale, ultime operazioni e copia di sicurezza. E soprattutto **ogni numero è "parlante"**: toccalo e ti dico da dove viene, come si calcola, da quali dati e perché conta, con i tuoi numeri; il pulsante **ⓘ** di ogni riquadro spiega cosa mostra; le righe (operazioni, periodi, giorni, movimenti) si possono toccare per i dettagli.
 - **16/12/2026** — **L'app funziona anche senza rete** (come Finanze). Apri il sito una volta con la rete: l'app si salva sul telefono e da quel momento si apre subito anche senza connessione (in aereo, senza campo, con il sito addormentato). Le operazioni stanno già sul telefono, quindi statistiche, grafici e manuale si vedono lo stesso. Con la rete l'app si aggiorna da sola in sottofondo: la versione nuova si vede alla riapertura successiva.
@@ -49,6 +50,7 @@ A cosa serve: scrivere i tuoi numeri ogni giorno, caricare le tue operazioni di 
 - **Il giornale:** ogni sera scrivi i numeri della giornata (bastano due minuti, tutto è facoltativo): **data**, **risultato del giorno (€)**, **saldo del conto a fine giornata (€)**, **operazioni fatte**, **disciplina** (un voto da 1 a 5: quanto hai rispettato le tue regole) e una **nota**. **Salva il giorno** crea la voce; se scrivi di nuovo lo stesso giorno, la voce si aggiorna.
 - Se lasci vuoto il risultato ma scrivi il saldo, il **risultato si calcola da solo**: saldo di oggi − saldo precedente − (depositi − prelievi nel mezzo). Per farlo serve il saldo di un giorno precedente.
 - Se per quel giorno hai già caricato il rapporto di MT5, sopra al pulsante compare il risultato di MT5 con **Usa questi numeri**. **Nelle statistiche, per i giorni col rapporto vale sempre MT5** (è il dato del broker); il tuo risultato scritto serve per i giorni senza rapporto.
+- **Come scrivere gli importi** (risultato, saldo, depositi e prelievi, capitale, obiettivo): vanno bene **1250**, **1250,50** (virgola per i decimali), **1.250,50** (punto per le migliaia) e **1 250,50**; anche il segno **-** per le perdite. Un numero come **7.250** o **7,250** è ambiguo (7250 o 7,25?): l'app te lo dice e aspetta che tu scriva **7250** oppure **7,25**. Non indovina mai al posto tuo.
 - Il giornale resta solo sul telefono ed è nella **copia di sicurezza**.
 
 ### Giornate inserite
@@ -132,13 +134,14 @@ A cosa serve: scrivere i tuoi numeri ogni giorno, caricare le tue operazioni di 
 ## 5. Dati e privacy
 
 - **Sul telefono:** operazioni, giornale, depositi e prelievi, obiettivo, impostazioni, stato dei riquadri chiusi e ultima sezione aperta. Non vanno mai sul server.
-- **Sul server:** nessun dato personale. Il server non ha password: non metterci mai dati sensibili.
+- **Sul server:** nessun dato personale. Il server non ha password: non metterci mai dati sensibili. Da fuori risponde solo a tre richieste (dal 17/12/2026): il controllo ogni minuto, lo stato del promemoria delle 7:00 (orari, senza testi) e il controllo di salute.
 - **Chiavi:** non scriverle mai in file o in chat; si mettono solo come variabili sul server.
 
 ## 6. Problemi comuni
 
 - **Non vedo le novità:** chiudi e riapri l'app due volte.
 - **Offline non si apre:** apri il sito una volta con la rete (serve a salvare la copia) e riprova; se hai cancellato i dati del browser, la copia va rifatta. In ogni caso le operazioni salvate si ritrovano con la copia di sicurezza.
+- **Mi dice che un importo «non è chiaro»:** hai scritto un numero come 7.250 (o 7,250) che può voler dire 7250 oppure 7,25. Riscrivilo senza punto (**7250**) oppure con la virgola (**7,25**).
 - **Non vedo più i segnali:** sono stati tolti il 16/12/2026 (vedi Novità).
 - **Ho perso le operazioni:** i dati stanno sul telefono; se cancelli i dati del browser spariscono. Salva ogni tanto la **copia di sicurezza** (sezione Conto) e tienila fuori dal telefono: con **Ripristina da copia** ritrovi tutto. L'app te lo ricorda se la copia manca o ha più di 14 giorni.
 

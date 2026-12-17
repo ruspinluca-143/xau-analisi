@@ -26,7 +26,7 @@
   const keepFilter = (L, f) => { // f = {wd, hr, maxn, loss, lot}: restituisce [operazioni tenute, con net eventualmente ricalcolato]
     let out = L.filter((t) => (f.wd === "" || new Date(t.ct).getUTCDay() !== +f.wd) && (f.hr === "" || new Date(t.ot).getUTCHours() !== +f.hr));
     const byDay = new Map(); out.forEach((t) => { const k = Math.floor(t.ct / D); (byDay.get(k) || byDay.set(k, []).get(k)).push(t); });
-    const maxn = parseInt(f.maxn, 10), loss = parseFloat(String(f.loss).replace(",", "."));
+    const maxn = parseInt(f.maxn, 10), loss = XAUnum.val(f.loss);
     const res = [];
     byDay.forEach((day) => {
       let d = day.slice();
@@ -37,7 +37,7 @@
       }
       res.push(...d);
     });
-    const lot = parseFloat(String(f.lot).replace(",", "."));
+    const lot = XAUnum.val(f.lot);
     return res.sort((a, b) => a.ct - b.ct).map((t) => (lot > 0 && t.vol > 0 ? Object.assign({}, t, { net: t.net * (lot / t.vol) }) : t));
   };
   function whatIfBuild() {

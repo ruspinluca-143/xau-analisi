@@ -584,10 +584,10 @@ NOTIF_TEST = {"t": 0.0}
 
 
 def api_notifstatus(q):
-    """Stato delle notifiche sul telefono: collegate o no e ultimi invii (senza testo dei messaggi né nome del canale)."""
+    """Stato minimo per controllare che il promemoria parta: solo orari e sì/no. Niente titoli dei messaggi, preferenze, nomi di canale né PIN."""
     import notify as N
-    return {"ntfy": bool(os.environ.get("NTFY_TOPIC", "").strip()), "events": N.events()[-15:][::-1], "started": int(N.STARTED), "now": int(time.time()),
-            "reminders": N.reminder_state(), "token": bool(N.NTFY_TOKEN), "telegram": N.telegram_on(), "prefs": N.prefs(), "pin_required": bool(os.environ.get("PREFS_PIN", "").strip()), "pause": N.cooling(), "budget": [N.BUDGET["n"], N.DAILY_MAX],
+    return {"started": int(N.STARTED), "now": int(time.time()), "telegram": N.telegram_on(), "reminders": N.reminder_state(),
+            "events": [{"t": e["t"], "ok": e["ok"]} for e in N.events()[-15:][::-1]],
             "last_tick": TICK["result"], "tick_age": int(time.time() - TICK["last"]) if TICK["last"] else None}
 
 
@@ -634,9 +634,11 @@ def api_notiftest(body):
 
 import market as MK  # noqa: E402  (quadro di mercato, sessioni, reazione alla Fed, confronto con la regola, livelli personali)
 
-ROUTES = {"/api/overview": api_overview, "/api/setup": api_setup, "/api/signals": api_signals, "/api/tick": api_tick, "/api/log": api_log, "/api/calendar": api_calendar, "/api/scan": api_scan, "/api/polymarket": api_polymarket,
-          "/api/context": MK.api_context, "/api/sessions": MK.api_sessions, "/api/fomc": MK.api_fomc, "/api/benchmark": MK.api_benchmark, "/api/notifstatus": api_notifstatus}
-POST_ROUTES = {"/api/claude": api_claude, "/api/journal": api_journal, "/api/notiftest": api_notiftest, "/api/prefs": api_prefs}
+# Dal 17/12/2026 da fuori si raggiungono solo il controllo ogni minuto (/api/tick), lo stato minimo del promemoria (/api/notifstatus)
+# e /api/health: le altre rotte (segnali, scanner, calendario, preferenze, prova avvisi, chat...) non servivano più all'app e restano
+# nel codice solo come funzioni (da eliminare con calma). Nessuna rotta POST: senza password non deve poter scrivere né mandare messaggi nessuno.
+ROUTES = {"/api/tick": api_tick, "/api/notifstatus": api_notifstatus}
+POST_ROUTES = {}
 PUBLIC_FILES = ("/api/tick", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png")
 PASSWORD = os.environ.get("XAU_PASSWORD", "")
 HITS = {}  # indirizzo -> orari delle ultime richieste

@@ -341,7 +341,8 @@
   }
   const movMsg = (t, bad) => { const el = document.querySelector("#movMsg"); if (el) { el.textContent = t; el.style.color = bad ? "var(--red)" : "var(--green)"; } };
   function addMovement() {
-    const t = document.querySelector("#movType").value, d = document.querySelector("#movDate").value, a = parseFloat(String(document.querySelector("#movAmt").value).replace(",", "."));
+    const t = document.querySelector("#movType").value, d = document.querySelector("#movDate").value, rA = XAUnum.euro(document.querySelector("#movAmt").value), a = rA.v;
+    if (rA.err) return movMsg(rA.err, true);
     if (!(a > 0)) return movMsg("Scrivi l'importo in euro (maggiore di zero).", true);
     if (!d) return movMsg("Scegli la data.", true);
     MOV.push({ id: String(Date.now()) + Math.floor(Math.random() * 1000), t, ts: Date.parse(d + "T12:00:00Z"), amt: Math.round(a * 100) / 100 });
@@ -362,7 +363,7 @@
     if (ddEl) ddEl.value = LOT.dd;
     const trades = pool.filter((t) => !t.kind && t.vol > 0);
     if (trades.length < 30) { el.innerHTML = '<p class="muted">Servono almeno 30 operazioni con la dimensione (lotti) per dare un consiglio.</p>'; return; }
-    const capManual = parseFloat(String(LOT.cap).replace(",", ".")), est = capitalEst();
+    const capManual = XAUnum.val(LOT.cap), est = capitalEst();
     const cap = capManual > 0 ? capManual : est.has && est.cap > 0 ? est.cap : NaN, capSrc = capManual > 0 ? "scritto da te" : "calcolato dai tuoi depositi e prelievi", ddPct = (+LOT.dd || 20) / 100;
     const u = trades.map((t) => t.net / (t.vol / 0.01)); // risultato di ogni operazione se fosse stata di 0,01 lotti
     const worstU = Math.min(...u), vols = trades.map((t) => t.vol).sort((a, b) => a - b);
@@ -567,7 +568,7 @@
   function goal(pool, md) {
     const out = document.querySelector("#opGoalOut"), txt = document.querySelector("#opGoalTxt"), note = document.querySelector("#opGoalNote"), inp = document.querySelector("#opGoalAmt"); if (!out) return;
     if (inp && document.activeElement !== inp) inp.value = GOAL.amt;
-    const cur = curStart(), end = nextStart(cur), d0 = Math.floor(cur / D), d1 = Math.floor(end / D), target = parseFloat(String(GOAL.amt).replace(",", "."));
+    const cur = curStart(), end = nextStart(cur), d0 = Math.floor(cur / D), d1 = Math.floor(end / D), target = XAUnum.val(GOAL.amt);
     const days = []; for (let d = d0; d < d1; d++) if (isWd(d)) days.push(d);
     const todayD = Math.floor((Date.now() + 3600000) / D), passed = days.filter((d) => d <= todayD).length, rem = days.filter((d) => d >= todayD).length;
     const byDay = new Map(); md.filter((o) => o.day >= d0 && o.day < d1).forEach((o) => byDay.set(o.day, o.res || 0));
@@ -797,7 +798,7 @@
     const ma = document.querySelector("#movAdd"); if (ma) ma.onclick = addMovement;
     const yrs = document.querySelector("#opProjYears"); if (yrs) yrs.oninput = () => { if (yrs.value !== "" && (+yrs.value < 1 || +yrs.value > 40)) yrs.value = Math.max(1, Math.min(40, +yrs.value)); render(); };
     const capEl = document.querySelector("#opCap"), ddEl = document.querySelector("#opDdLim");
-    if (capEl) capEl.oninput = () => { LOT.cap = capEl.value; saveLot(); render(); };
+    if (capEl) { capEl.oninput = () => { LOT.cap = capEl.value; saveLot(); render(); }; capEl.onchange = () => { const m = document.querySelector("#opCapMsg"); if (m) m.textContent = XAUnum.euro(capEl.value).err; }; }
     if (ddEl) ddEl.onchange = () => { LOT.dd = ddEl.value; saveLot(); render(); };
     f.onchange = async () => {
       for (const file of f.files) { try { importText(decode(await file.arrayBuffer())); } catch (e) { msg("Non riesco a leggere il file: " + e.message, true); } }
@@ -808,7 +809,7 @@
     document.querySelectorAll(".selPeriod").forEach((el) => { el.onchange = (e) => { view.period = e.target.value; view.touched = true; render(); }; });
     const pm = document.querySelector("#opPerMore"); if (pm) pm.onclick = () => { view.allPer = !view.allPer; render(); };
     document.querySelectorAll(".selSym").forEach((el) => { el.onchange = (e) => { view.sym = e.target.value; render(); }; });
-    const ga = document.querySelector("#opGoalAmt"); if (ga) ga.oninput = () => { GOAL.amt = ga.value; saveGoal(); render(); };
+    const ga = document.querySelector("#opGoalAmt"); if (ga) { ga.oninput = () => { GOAL.amt = ga.value; saveGoal(); render(); }; ga.onchange = () => { const m = document.querySelector("#opGoalMsg"); if (m) m.textContent = XAUnum.euro(ga.value).err; }; }
     document.querySelector("#opClear").onclick = () => { if (confirm("Cancello tutte le operazioni salvate su questo telefono?")) { T = []; save(); view = { period: "all", sym: "all", horizon: "1" }; const dm = document.querySelector("#opDelMsg"); if (dm) { dm.textContent = "Tutte le operazioni sono state cancellate da questo telefono. Il giornale, i depositi e i prelievi non sono stati toccati."; dm.style.color = "var(--green)"; } msg("Dati cancellati."); render(); } };
     document.querySelector("#opExport").onclick = () => {
       const f2 = (ms) => { const d = new Date(ms), z = (n) => String(n).padStart(2, "0"); return `${d.getUTCFullYear()}.${z(d.getUTCMonth() + 1)}.${z(d.getUTCDate())} ${z(d.getUTCHours())}:${z(d.getUTCMinutes())}:${z(d.getUTCSeconds())}`; };

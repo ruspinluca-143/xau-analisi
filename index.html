@@ -101,6 +101,7 @@
     <div class="card tabempty" hidden><p class="muted">Le previsioni servono i tuoi risultati passati: carica il rapporto di MT5 o scrivi i numeri del giorno.</p><button class="btn primary" type="button" data-go="giorno">Vai a «Giorno»</button></div>
     <div class="card" data-talk="card:goal" data-need="mt5 gio"><h3>Obiettivo del periodo</h3>
       <label class="small">Quanto vuoi guadagnare, netto, nel periodo in corso (€) <input id="opGoalAmt" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 500"></label>
+      <p class="small r" id="opGoalMsg" aria-live="polite" style="margin:6px 0 0"></p>
       <div id="opGoalOut" class="statrow" style="margin-top:10px"></div>
       <p class="small" id="opGoalTxt"></p>
       <canvas id="cvOpGoal" class="cv short"></canvas>
@@ -116,6 +117,7 @@
       <p class="muted small">Ti propongo un lotto in base ai soldi che hai e a come hai davvero operato (risultati, perdite peggiori, ritmo).</p>
       <div class="fields"><label class="small">Capitale sul conto (€) <input id="opCap" type="text" inputmode="decimal" autocomplete="off" placeholder="es. 7000"></label>
       <label class="small">Calo massimo accettato <select id="opDdLim"><option value="10">10%</option><option value="15">15%</option><option value="20">20%</option><option value="30">30%</option></select></label></div>
+      <p class="small r" id="opCapMsg" aria-live="polite" style="margin:6px 0 0"></p>
       <div id="opLot" style="margin-top:10px"></div></div>
     <div class="card" id="opWhatIfCard" data-talk="card:whatif" data-need="mt5"><h3>E se… (cosa sarebbe cambiato)</h3><div id="opWhatIf"></div></div>
   </section>

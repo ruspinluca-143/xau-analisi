@@ -22,7 +22,6 @@
     const T = window.OP ? window.OP.all() : [], k = Math.floor(dayMs(iso) / D), l = T.filter((t) => !t.kind && Math.floor(t.ct / D) === k);
     return l.length ? { n: l.length, net: l.reduce((a, t) => a + t.net, 0) } : null;
   };
-  const amt = (s) => { const t = String(s == null ? "" : s).replace(/[\s€]/g, "").replace(/−/g, "-").replace(",", "."); if (t === "") return null; const v = Number(t); return isFinite(v) ? v : NaN; };
   const msg = (t, bad) => { const el = $("#gioMsg"); if (el) { el.textContent = t; el.style.color = bad ? "var(--red)" : "var(--green)"; } };
   const render = () => { if (window.OP && OP.render) OP.render(); else draw(); };
 
@@ -36,10 +35,12 @@
 
   /* ---------- salvataggio ---------- */
   function save() {
-    const date = $("#gioDate").value, res = amt($("#gioRes").value), bal = amt($("#gioBal").value), opsRaw = String($("#gioOps").value || "").trim(), note = String($("#gioNote").value || "").trim().slice(0, 200);
+    const date = $("#gioDate").value, rR = XAUnum.euro($("#gioRes").value), rB = XAUnum.euro($("#gioBal").value), opsRaw = String($("#gioOps").value || "").trim(), note = String($("#gioNote").value || "").trim().slice(0, 200);
     if (!ISO.test(date) || isNaN(dayMs(date))) return msg("Scegli la data del giorno.", true);
     if (dayMs(date) > dayMs(today()) + D) return msg("La data è nel futuro: scegli un giorno già passato (o oggi).", true);
-    if (isNaN(res) || isNaN(bal)) return msg("Nel risultato e nel saldo scrivi solo numeri (per esempio 35 oppure -20,5).", true);
+    if (rR.err) return msg(rR.err, true);
+    if (rB.err) return msg(rB.err, true);
+    const res = rR.v, bal = rB.v;
     if (res != null && Math.abs(res) > 1e7 || bal != null && Math.abs(bal) > 1e9) return msg("Quel numero è troppo grande: ricontrolla.", true);
     const ops = opsRaw === "" ? null : Number(opsRaw);
     if (ops != null && (!Number.isInteger(ops) || ops < 0 || ops > 999)) return msg("Le operazioni sono un numero intero da 0 a 999.", true);
@@ -67,8 +68,8 @@
   }
   function loadDate(keepMsg) {
     const date = $("#gioDate").value, e = get(date), m = ISO.test(date) ? mt5(date) : null, st = $("#gioStatus"), hint = $("#gioHint");
-    $("#gioRes").value = e && e.res != null && !e.resAuto ? String(e.res).replace(".", ",") : "";
-    $("#gioBal").value = e && e.bal != null ? String(e.bal).replace(".", ",") : "";
+    $("#gioRes").value = e && e.res != null && !e.resAuto ? XAUnum.fmt(e.res) : "";
+    $("#gioBal").value = e && e.bal != null ? XAUnum.fmt(e.bal) : "";
     $("#gioOps").value = e && e.ops != null ? String(e.ops) : "";
     $("#gioNote").value = e ? e.note || "" : "";
     setDisc(e ? e.disc : null);
